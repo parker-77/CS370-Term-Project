@@ -1,9 +1,9 @@
-# CLAUDE.md
-
+# The Krusty Krab: team rules
+ 
 Guidance for Claude Code when working in this repository.
-
+ 
 ## Project Overview
-
+ 
 This is a **bouquet box**: an unattended, honor-system flower stand built on a
 Raspberry Pi. Bouquets are placed in the box; a customer opens it, takes a
 bouquet, and deposits payment through a one-way slot (money cannot be
@@ -11,44 +11,61 @@ retrieved once inserted). The Pi uses a **motion sensor** and a **weight
 sensor** to observe activity at the box (e.g., detecting when someone
 approaches/opens it, and tracking bouquet inventory and/or payment via
 weight changes).
-
+ 
 The project is in the **idea/design stage** — no code has been written yet.
 This file exists to capture project context and open decisions so future
 work stays consistent; it is not documentation of an existing codebase.
-
+ 
 ## Team
-
-This is a two-person CS370 term project, built by **Jordan** and **Parker**.
-Both partners write code and make design decisions together
-Both partners will agree on how the code commits on the github will take place
-Both partners will plan on a timeline related to code commits and testing
-with real life situations.
-
-
+ 
+This is a two-person CS370 term project by team **The Krusty Krab**,
+built by **Jordan** and **Parker**. Both partners write code and make
+design decisions together.
+ 
+## Commands
+ 
+- Build: `make`   Cross/deploy: `make deploy PI=pi@<hostname>`
+- Tests: `make test` (decision logic against fake sensor input, no
+  hardware needed)
+- Sanitizers: `make asan`   Valgrind: `make memcheck`
+- Soak sanity: `make soakcheck` (1-hour miniature of the 48h run)
+- A change is DONE only when build, test, and asan pass. Show output.
+## Ownership
+ 
+- Jordan: sensor reading, GPIO-facing code (src/sensors, src/drv)
+- Parker: decision logic, logging (src/logic, src/log)
+- Shared: main loop, Makefile, config/pins.h. The agent edits outside
+  the current session owner's area only when told explicitly whose
+  session this is.
+## Workflow
+ 
+- Multi-file or algorithmic change: plan first, wait for approval from
+  Jordan or Parker.
+- Hardware bugs: paste real evidence (dmesg, raw HX711 readings, timing
+  capture, /proc/interrupts). No fixes proposed from a verbal description.
+- Commit to GitHub only from a green state (see Commands); message
+  format "area: summary" (e.g. "sensors: add HX711 tare").
 ## Tech Stack
-
-- **Language: C.** GPIO/sensor access should go through a standard Linux
-  interface (e.g. the kernel `gpiod`/libgpiod, or sysfs/`/dev/gpiochip*`),
-  not deprecated sysfs GPIO hacks. Prefer a single Makefile-based build
+ 
+- **Language: C17.** GPIO/sensor access goes through libgpiod
+  (`/dev/gpiochip*`), not deprecated sysfs GPIO. Prefer a single Makefile-based build
   over introducing a heavier build system unless the project outgrows it.
 - Keep sensor-reading, decision logic, and any logging/output cleanly
   separated (e.g. distinct source files/functions) so debouncing and
   threshold logic can be tested without real hardware attached.
-
 ## Hardware (known so far)
-
+ 
 - Raspberry Pi (model TBD)
 - 1x PIR/motion sensor (open/approach detection)
 - 1x weight sensor (likely a load cell + HX711 or similar ADC breakout)
 - Physical enclosure with a one-way cash/payment slot (mechanism TBD)
-
 ## Open Design Questions
-
+ 
 These have not been decided yet. Don't assume an answer — ask, or clearly
 flag the assumption being made when a task requires picking one.
-
-- **Connectivity**: fully offline/local-only vs. connected (remote alerts,
-  dashboard, cloud logging) — undecided.
+ 
+- **Connectivity**: decided by Hard Constraints: LAN only, no cloud.
+  Any dashboard or alerts must be served over the box's own LAN interface.
 - **What the weight sensor measures**: inventory (bouquets remaining),
   payment (cash weighed in a collection box), or both — undecided.
 - **What the motion sensor triggers**: logging a visit, waking the system
@@ -60,12 +77,20 @@ flag the assumption being made when a task requires picking one.
 - **Power**: mains-powered vs. battery/solar for outdoor placement —
   undecided.
 
-## Working With This Project
+## Style
+- Systems core: C17, -Wall -Wextra -Werror, no VLAs.
+  goto-cleanup for multi-resource functions.
+- Python permitted only under tools/ and ui/, never on the device's
+  core path. No graded mechanism may live there.
+- Smallest diff that passes. Do not refactor unrelated code.
 
+
+## Working With This Project
+ 
 - The language is C — don't introduce another language/runtime for the
   device software. Still surface trade-offs before adding a new library or
   major dependency rather than pulling one in unilaterally.
-- Write portable, standards-conformant C (C11+) and check return values
+- Write portable, standards-conformant C17 and check return values
   from syscalls/library calls, especially around GPIO and file I/O —
   failures on real hardware (unplugged sensor, permission issues) should
   be handled, not ignored.
@@ -77,12 +102,27 @@ flag the assumption being made when a task requires picking one.
   designs over clever ones. Sensor code should fail safe (e.g., a sensor
   glitch shouldn't be interpreted as a theft/tamper event without
   debouncing).
-- Keep hardware wiring/pin assignments documented in code or a config file
-  once they're decided, so they're easy to update if the physical build
-  changes.
-
+- Keep hardware wiring/pin assignments in config/pins.h and nowhere else,
+  so they're easy to update if the physical build changes.
 ## Status
-
-No code, dependencies, or build/test commands exist yet (language is
-decided: C). Update this file as decisions are made (connectivity, sensor
-roles, etc.) so it stays accurate.
+ 
+No code or dependencies exist yet. Language (C17) and connectivity (LAN
+only) are decided. Update this file as decisions are made (sensor roles,
+payment mechanism, etc.) so it stays accurate.
+ 
+ 
+## Hard Constraints
+ 
+- Claude cannot make any edits to the code unless it's been authorized and
+  reviewed by **Jordan** or **Parker**.
+- It can and will suggest the addition of code but will not make any
+  changes to the files it has access to unless told to.
+- The PRODUCT makes no network calls except serving its own LAN
+  interface. No LLM APIs, no cloud inference, no pretrained models.
+  The intelligence in src/logic/ is ours. This is a graded boundary.
+- Every daemon must be supervisable: clean exit codes, no orphaned
+  fds across restart, heartbeat within 60s of start. The device daemon
+  is `bouquetd`, supervised by systemd.
+- Every allocation checked; every syscall's error path handled and
+  logged. The 48-hour soak is the test suite of last resort.
+- NEVER weaken, skip, or delete a test to make the suite pass.
