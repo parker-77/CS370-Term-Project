@@ -113,10 +113,8 @@ payment mechanism, etc.) so it stays accurate.
  
 ## Hard Constraints
  
-- Claude cannot make any edits to the code unless it's been authorized and
-  reviewed by **Jordan** or **Parker**.
 - It can and will suggest the addition of code but will not make any
-  changes to the files it has access to unless told to.
+  changes to the files it has access to unless told to by **Jordan** and **Parker**
 - The PRODUCT makes no network calls except serving its own LAN
   interface. No LLM APIs, no cloud inference, no pretrained models.
   The intelligence in src/logic/ is ours. This is a graded boundary.
