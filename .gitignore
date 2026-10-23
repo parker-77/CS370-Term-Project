@@ -22,3 +22,6 @@
 # Build directories (if build output is not in source tree)
 build/
 dist/   
+
+# Artifacts
+.DS_Store
