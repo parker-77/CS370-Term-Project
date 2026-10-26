@@ -22,11 +22,12 @@ SRC_logrec   := src/log/logrec.c
 SRC_logstore := src/log/logrec.c src/log/logstore.c
 SRC_logboot  := src/log/logrec.c src/log/logstore.c src/log/logboot.c
 SRC_logsvc   := src/log/logrec.c src/log/logstore.c src/log/logsvc.c
-TESTS        := logic logrec logstore logboot logsvc
+SRC_msg      := src/log/logrec.c src/ipc/msg.c
+TESTS        := logic logrec logstore logboot logsvc msg
 
 .PHONY: all test asan clean ipc-test ipc-asan linux-test
 
-all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o
+all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o build/msg.o
 ifeq ($(shell uname -s),Linux)
 all: build/logd
 endif
@@ -52,6 +53,10 @@ build/logsvc.o: src/log/logsvc.c $(HDRS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 build/logclient.o: src/log/logclient.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/msg.o: src/ipc/msg.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
