@@ -15,11 +15,12 @@ SRC_logic    := src/logic/logic.c
 SRC_logrec   := src/log/logrec.c
 SRC_logstore := src/log/logrec.c src/log/logstore.c
 SRC_logboot  := src/log/logrec.c src/log/logstore.c src/log/logboot.c
-TESTS        := logic logrec logstore logboot
+SRC_logsvc   := src/log/logrec.c src/log/logstore.c src/log/logsvc.c
+TESTS        := logic logrec logstore logboot logsvc
 
 .PHONY: all test asan clean
 
-all: build/logic.o build/logrec.o build/logstore.o build/logboot.o
+all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o
 
 build/logic.o: src/logic/logic.c $(HDRS)
 	@mkdir -p build
@@ -34,6 +35,10 @@ build/logstore.o: src/log/logstore.c $(HDRS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 build/logboot.o: src/log/logboot.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logsvc.o: src/log/logsvc.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
