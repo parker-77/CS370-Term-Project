@@ -20,6 +20,8 @@
  *   flood                 write far more heartbeat bytes than 1 per period
  *   garbage               heartbeat bytes are random, not 'h'
  *   dump                  write open fds and signal state to <name>.dump, then continue
+ *   holdpipe              fork a helper that keeps every inherited fd open for 3 s, even
+ *                         after this process dies (the heartbeat pipe then never reaches EOF)
  *
  * Every start and stop appends "<name> <pid> START|TERM <mono_ms>" to
  * $BOUQUET_FAKE_DIR/events.log, which is how tests check start order, stop
@@ -44,7 +46,7 @@
 
 typedef struct {
     long     hb_ms;
-    bool     have_exit, crash, silent, ignore_term, flood, garbage, dump;
+    bool     have_exit, crash, silent, ignore_term, flood, garbage, dump, holdpipe;
     int      exit_code;
     long     exit_after_ms, crash_after_ms, hang_after_ms, term_delay_ms;
     int      after_code;
@@ -142,6 +144,7 @@ static mode read_mode(void)
         else if (strncmp(line, "flood", 5) == 0) m.flood = true;
         else if (strncmp(line, "garbage", 7) == 0) m.garbage = true;
         else if (strncmp(line, "dump", 4) == 0) m.dump = true;
+        else if (strncmp(line, "holdpipe", 8) == 0) m.holdpipe = true;
     }
     fclose(f);
     return m;
@@ -184,6 +187,10 @@ int main(int argc, char **argv)
     log_event("START");
     if (m.dump)
         dump_state();
+    if (m.holdpipe && fork() == 0) {
+        poll(NULL, 0, 3000);
+        _exit(0);
+    }
     if (m.crash)
         raise(SIGSEGV);
     if (m.have_exit)

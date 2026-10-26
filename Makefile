@@ -15,6 +15,7 @@ HDRS := $(wildcard src/*/*.h config/*.h)
 LOGD_SRC := src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
 IPC_SRC  := src/log/logrec.c src/log/logstore.c src/log/logclient.c tests/test_logipc.c
 CHILD_SRC := src/sup/child.c
+BOUQUETD_SRC := src/sup/bouquetd.c src/sup/child.c src/sup/restart.c
 LOGICD_SRC := src/logic/logicd.c src/logic/logic.c src/ipc/msg.c src/log/logclient.c src/log/logrec.c
 DOCKER_IMAGE ?= bouquet-test
 
@@ -28,11 +29,11 @@ SRC_msg      := src/log/logrec.c src/ipc/msg.c
 SRC_restart  := src/sup/restart.c
 TESTS        := logic logrec logstore logboot logsvc msg restart
 
-.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan child-test child-asan docker-image linux-test
+.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan child-test child-asan supervisor-test supervisor-asan docker-image linux-test
 
 all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o build/msg.o build/restart.o
 ifeq ($(shell uname -s),Linux)
-all: build/logd build/logicd
+all: build/logd build/logicd build/bouquetd
 endif
 
 build/logic.o: src/logic/logic.c $(HDRS)
@@ -74,6 +75,11 @@ build/logd: $(LOGD_SRC) $(HDRS)
 build/logicd: $(LOGICD_SRC) $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGICD_SRC) -o $@
+
+# bouquetd links libsystemd for sd_notify (apt install libsystemd-dev).
+build/bouquetd: $(BOUQUETD_SRC) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(BOUQUETD_SRC) -o $@ -lsystemd
 
 # Tests are rebuilt every time so a changed CPPFLAGS is honored.
 # $(1) = test name  $(2) = binary suffix  $(3) = extra flags
@@ -128,6 +134,21 @@ child-asan:
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(CHILD_SRC) tests/test_child.c -o build/test_child_asan
 	./build/test_child_asan ./build/fakechild_asan
 
+# bouquetd supervising fakechild stand-ins. Linux only.
+supervisor-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/fakechild.c -o build/fakechild
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(BOUQUETD_SRC) -o build/bouquetd -lsystemd
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_bouquetd.c -o build/test_bouquetd
+	./build/test_bouquetd ./build/bouquetd ./build/fakechild
+
+supervisor-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) tests/fakechild.c -o build/fakechild_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(BOUQUETD_SRC) -o build/bouquetd_asan -lsystemd
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) tests/test_bouquetd.c -o build/test_bouquetd_asan
+	./build/test_bouquetd_asan ./build/bouquetd_asan ./build/fakechild_asan
+
 # Fork+exec the real logd and logicd with heartbeat pipes and fake sensors. Linux only.
 logicd-test:
 	@mkdir -p build
@@ -147,7 +168,7 @@ logicd-asan:
 # so nothing is written to the host and Mac-built objects are never reused.
 linux-test:
 	docker run --rm -v "$(CURDIR)":/src:ro -w /work $(DOCKER_IMAGE) \
-		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan && make logicd-test && make logicd-asan && make child-test && make child-asan && make memcheck'
+		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan && make logicd-test && make logicd-asan && make child-test && make child-asan && make supervisor-test && make supervisor-asan && make memcheck'
 
 clean:
 	rm -rf build
