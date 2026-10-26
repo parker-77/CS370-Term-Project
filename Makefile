@@ -15,7 +15,7 @@ HDRS := $(wildcard src/*/*.h config/*.h)
 LOGD_SRC := src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
 IPC_SRC  := src/log/logrec.c src/log/logstore.c src/log/logclient.c tests/test_logipc.c
 LOGICD_SRC := src/logic/logicd.c src/logic/logic.c src/ipc/msg.c src/log/logclient.c src/log/logrec.c
-DOCKER_IMAGE ?= gcc:latest
+DOCKER_IMAGE ?= bouquet-test
 
 # Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c
 SRC_logic    := src/logic/logic.c
@@ -26,7 +26,7 @@ SRC_logsvc   := src/log/logrec.c src/log/logstore.c src/log/logsvc.c
 SRC_msg      := src/log/logrec.c src/ipc/msg.c
 TESTS        := logic logrec logstore logboot logsvc msg
 
-.PHONY: all test asan clean ipc-test ipc-asan logicd-test logicd-asan linux-test
+.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan docker-image linux-test
 
 all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o build/msg.o
 ifeq ($(shell uname -s),Linux)
@@ -85,6 +85,17 @@ asan:
 	@mkdir -p build
 	$(foreach t,$(TESTS),$(call run_test,$(t),_asan,$(SAN)))
 
+# valgrind over the portable test binaries (Linux; `make linux-test` runs it in the container).
+# FUZZ_ITERS is small because valgrind is slow.
+memcheck:
+	@mkdir -p build
+	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
+		FUZZ_ITERS=60 valgrind -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=all ./build/test_$(t)_vg && ) true
+
+# One-time (needs network): the test image with libsystemd-dev and valgrind.
+docker-image:
+	docker build -t $(DOCKER_IMAGE) docker/
+
 # Linux only. logd_test is built with the sync-failure hook the production binary lacks.
 ipc-test:
 	@mkdir -p build
@@ -117,7 +128,7 @@ logicd-asan:
 # so nothing is written to the host and Mac-built objects are never reused.
 linux-test:
 	docker run --rm -v "$(CURDIR)":/src:ro -w /work $(DOCKER_IMAGE) \
-		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan && make logicd-test && make logicd-asan'
+		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan && make logicd-test && make logicd-asan && make memcheck'
 
 clean:
 	rm -rf build
