@@ -43,6 +43,15 @@ static bool in_window(const logic_state *s, uint64_t dep_ns, uint64_t take_ns)
            dep_ns < take_ns + s->cfg.window_ns;
 }
 
+logic_config logic_default_config(void)
+{
+    return (logic_config){
+        .window_ns = (uint64_t)LOGIC_DEFAULT_WINDOW_S * 1000000000ULL,
+        .pre_window_ns = (uint64_t)LOGIC_DEFAULT_PRE_WINDOW_S * 1000000000ULL,
+        .min_take_grams = LOGIC_DEFAULT_MIN_TAKE_GRAMS,
+    };
+}
+
 int logic_init(logic_state *s, const logic_config *cfg)
 {
     if (cfg->window_ns == 0 || cfg->min_take_grams <= 0)

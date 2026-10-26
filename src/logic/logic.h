@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "logic_config.h"
+
 /*
  * Decision core for logicd: matches takes (weight leaving the shelf) to
  * deposits and produces verdicts. Pure logic: no sockets, no clock reads,
@@ -17,8 +19,7 @@
  * point in a take's window, an unmatched take ends UNKNOWN, not UNPAID.
  */
 
-#define LOGIC_MAX_TAKES    8
-#define LOGIC_MAX_DEPOSITS 8
+/* LOGIC_MAX_TAKES and LOGIC_MAX_DEPOSITS come from config/logic_config.h. */
 /* Per call: at most one verdict per freed slot plus one for the new item. */
 #define LOGIC_MAX_ACTIONS  (LOGIC_MAX_TAKES + LOGIC_MAX_DEPOSITS + 2)
 
@@ -69,6 +70,9 @@ typedef struct {
     bool         faulted[LOGIC_SRC_COUNT];
     uint32_t     next_seq;
 } logic_state;
+
+/* The LOGIC_DEFAULT_* values from config/logic_config.h. */
+logic_config logic_default_config(void);
 
 /* Returns 0, or -1 if the config is invalid. */
 int logic_init(logic_state *s, const logic_config *cfg);
