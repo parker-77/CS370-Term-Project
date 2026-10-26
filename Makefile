@@ -1,30 +1,43 @@
 CC     ?= cc
 CFLAGS ?= -std=c17 -Wall -Wextra -Werror -O2 -g
-override CPPFLAGS += -Iconfig
+override CPPFLAGS += -Iconfig -D_POSIX_C_SOURCE=200809L
 
-LOGIC_SRC := src/logic/logic.c
-LOGIC_HDR := src/logic/logic.h config/logic_config.h
-TEST_SRC  := tests/test_logic.c
+SAN := -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+
+HDRS := $(wildcard src/*/*.h config/*.h)
+
+# Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c
+SRC_logic    := src/logic/logic.c
+SRC_logrec   := src/log/logrec.c
+TESTS        := logic logrec
 
 .PHONY: all test asan clean
 
-all: build/logic.o
+all: build/logic.o build/logrec.o
 
-build/logic.o: $(LOGIC_SRC) $(LOGIC_HDR)
+build/logic.o: src/logic/logic.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# Always rebuilt so a changed CPPFLAGS (e.g. -DLOGIC_DEFAULT_WINDOW_S=45) is honored.
+build/logrec.o: src/log/logrec.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+# Tests are rebuilt every time so a changed CPPFLAGS is honored.
+# $(1) = test name  $(2) = binary suffix  $(3) = extra flags
+define run_test
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
+	./build/test_$(1)$(2)
+
+endef
+
 test:
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGIC_SRC) $(TEST_SRC) -o build/test_logic
-	./build/test_logic
+	$(foreach t,$(TESTS),$(call run_test,$(t),,))
 
 asan:
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
-		$(LOGIC_SRC) $(TEST_SRC) -o build/test_logic_asan
-	./build/test_logic_asan
+	$(foreach t,$(TESTS),$(call run_test,$(t),_asan,$(SAN)))
 
 clean:
 	rm -rf build
