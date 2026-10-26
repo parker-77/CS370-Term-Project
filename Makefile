@@ -10,6 +10,12 @@ SAN := -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
 
 HDRS := $(wildcard src/*/*.h config/*.h)
 
+# logd and its socket tests need Linux (signalfd, accept4, AF_UNIX SOCK_SEQPACKET).
+# On a Mac, `make linux-test` runs them in a container.
+LOGD_SRC := src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
+IPC_SRC  := src/log/logrec.c src/log/logstore.c src/log/logclient.c tests/test_logipc.c
+DOCKER_IMAGE ?= gcc:latest
+
 # Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c
 SRC_logic    := src/logic/logic.c
 SRC_logrec   := src/log/logrec.c
@@ -18,9 +24,12 @@ SRC_logboot  := src/log/logrec.c src/log/logstore.c src/log/logboot.c
 SRC_logsvc   := src/log/logrec.c src/log/logstore.c src/log/logsvc.c
 TESTS        := logic logrec logstore logboot logsvc
 
-.PHONY: all test asan clean
+.PHONY: all test asan clean ipc-test ipc-asan linux-test
 
-all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o
+all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o
+ifeq ($(shell uname -s),Linux)
+all: build/logd
+endif
 
 build/logic.o: src/logic/logic.c $(HDRS)
 	@mkdir -p build
@@ -42,6 +51,14 @@ build/logsvc.o: src/log/logsvc.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
+build/logclient.o: src/log/logclient.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logd: $(LOGD_SRC) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGD_SRC) -o $@
+
 # Tests are rebuilt every time so a changed CPPFLAGS is honored.
 # $(1) = test name  $(2) = binary suffix  $(3) = extra flags
 define run_test
@@ -57,6 +74,25 @@ test:
 asan:
 	@mkdir -p build
 	$(foreach t,$(TESTS),$(call run_test,$(t),_asan,$(SAN)))
+
+# Linux only. logd_test is built with the sync-failure hook the production binary lacks.
+ipc-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(LOGD_SRC) -o build/logd_test
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(IPC_SRC) -o build/test_logipc
+	./build/test_logipc ./build/logd_test
+
+ipc-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(SAN) $(LOGD_SRC) -o build/logd_test_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(IPC_SRC) -o build/test_logipc_asan
+	./build/test_logipc_asan ./build/logd_test_asan
+
+# Everything, in a Linux container. The project is mounted read-only and copied,
+# so nothing is written to the host and Mac-built objects are never reused.
+linux-test:
+	docker run --rm -v "$(CURDIR)":/src:ro -w /work $(DOCKER_IMAGE) \
+		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan'
 
 clean:
 	rm -rf build
