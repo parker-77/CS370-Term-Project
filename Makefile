@@ -1,6 +1,10 @@
 CC     ?= cc
 CFLAGS ?= -std=c17 -Wall -Wextra -Werror -O2 -g
 override CPPFLAGS += -Iconfig -D_POSIX_C_SOURCE=200809L
+# macOS hides some POSIX.1-2008 calls (mkdtemp) under a strict _POSIX_C_SOURCE.
+ifeq ($(shell uname -s),Darwin)
+override CPPFLAGS += -D_DARWIN_C_SOURCE
+endif
 
 SAN := -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
 
@@ -9,17 +13,22 @@ HDRS := $(wildcard src/*/*.h config/*.h)
 # Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c
 SRC_logic    := src/logic/logic.c
 SRC_logrec   := src/log/logrec.c
-TESTS        := logic logrec
+SRC_logstore := src/log/logrec.c src/log/logstore.c
+TESTS        := logic logrec logstore
 
 .PHONY: all test asan clean
 
-all: build/logic.o build/logrec.o
+all: build/logic.o build/logrec.o build/logstore.o
 
 build/logic.o: src/logic/logic.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 build/logrec.o: src/log/logrec.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logstore.o: src/log/logstore.c $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
