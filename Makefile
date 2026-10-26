@@ -29,7 +29,12 @@ SRC_msg      := src/log/logrec.c src/ipc/msg.c
 SRC_restart  := src/sup/restart.c
 TESTS        := logic logrec logstore logboot logsvc msg restart
 
-.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan child-test child-asan supervisor-test supervisor-asan docker-image linux-test
+# Everything `make check` runs (see the native/Docker section below).
+CHECK_TARGETS := all test asan ipc-test ipc-asan logicd-test logicd-asan child-test child-asan \
+                 supervisor-test supervisor-asan memcheck
+DOCKER_TARGETS := $(CHECK_TARGETS) check
+
+.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan child-test child-asan supervisor-test supervisor-asan docker-image linux-test check help $(addprefix docker-,$(CHECK_TARGETS)) docker-check
 
 all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o build/msg.o build/restart.o
 ifeq ($(shell uname -s),Linux)
@@ -164,11 +169,40 @@ logicd-asan:
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) src/logic/logic.c src/ipc/msg.c src/log/logrec.c tests/test_logicd.c -o build/test_logicd_asan
 	./build/test_logicd_asan ./build/logd_test_asan ./build/logicd_asan
 
-# Everything, in a Linux container. The project is mounted read-only and copied,
-# so nothing is written to the host and Mac-built objects are never reused.
-linux-test:
+# ---- native or Docker ---------------------------------------------------------
+#
+# Every target above runs natively. Linux-only ones (ipc-*, logicd-*, child-*,
+# supervisor-*, and the daemons in `all`) need Linux, so on a Mac run them in the
+# container instead: `make docker-<target>` runs `make <target>` in a fresh copy
+# of the tree inside $(DOCKER_IMAGE), e.g.
+#
+#     make docker-asan            make docker-supervisor-test       make docker-check
+#
+# `make check` is the whole suite natively (Linux); `make docker-check` is the same
+# in the container. The project is mounted read-only and copied, so nothing is
+# written to the host and Mac-built objects are never reused.
+
+ifeq ($(shell uname -s),Linux)
+check:
+	@set -e; for t in $(CHECK_TARGETS); do $(MAKE) $$t; done
+else
+check:
+	@echo "make check needs Linux; use 'make docker-check' (or 'make test' / 'make asan' natively)"
+	@false
+endif
+
+$(addprefix docker-,$(DOCKER_TARGETS)): docker-%:
 	docker run --rm -v "$(CURDIR)":/src:ro -w /work $(DOCKER_IMAGE) \
-		sh -c 'cp -r /src/. /work && make clean && make && make test && make asan && make ipc-test && make ipc-asan && make logicd-test && make logicd-asan && make child-test && make child-asan && make supervisor-test && make supervisor-asan && make memcheck'
+		sh -c 'cp -r /src/. /work && make clean && make $*'
+
+# Old name for docker-check.
+linux-test: docker-check
+
+help:
+	@echo "native:  make [all|test|asan|memcheck|check]            (check = everything, Linux only)"
+	@echo "         make [ipc|logicd|child|supervisor]-[test|asan]  (Linux only)"
+	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
+	@echo "         make docker-image                               build the test image once"
 
 clean:
 	rm -rf build
