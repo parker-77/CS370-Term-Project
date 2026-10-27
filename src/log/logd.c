@@ -12,19 +12,17 @@
 #define _GNU_SOURCE
 
 #include <errno.h>
-#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/signalfd.h>
 #include <sys/socket.h>
-#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
+#include "../common/daemon.h"
 #include "logboot.h"
 #include "logsvc.h"
 
@@ -41,8 +39,6 @@ typedef struct {
     int         hb_fd;
 } options;
 
-static int hb_fd = -1;
-
 #ifdef LOGD_TEST_HOOKS
 /* Test builds only: LOGD_FAIL_SYNC_AFTER=N makes every sync after the Nth fail. */
 static long syncs_left = -1;
@@ -57,32 +53,6 @@ static int test_sync(int fd)
 }
 #endif
 
-static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-
-static void say(const char *fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    fputs("logd: ", stderr);
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
-    va_end(ap);
-}
-
-static uint64_t now_ms(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
-}
-
-static uint64_t mono_ns(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec;
-}
-
 static uint32_t wall_s(void)
 {
     return (uint32_t)time(NULL);
@@ -93,78 +63,11 @@ static int exit_code_for(int rc)
     return rc == LOGSTORE_ERR_SYNC ? EXIT_SYNC : EXIT_FATAL;
 }
 
-/* One byte to the supervisor's pipe. A closed pipe means the supervisor is gone. */
-static void heartbeat(void *arg)
+/* logstore calls this during long scans so the supervisor sees us alive. */
+static void hb_cb(void *arg)
 {
     (void)arg;
-    if (hb_fd < 0)
-        return;
-    for (;;) {
-        ssize_t n = write(hb_fd, "h", 1);
-        if (n == 1)
-            return;
-        if (n < 0 && errno == EINTR)
-            continue;
-        if (n < 0 && errno == EAGAIN)
-            return; /* supervisor is slow, not gone */
-        say("heartbeat pipe: %s, exiting", strerror(errno));
-        _exit(EXIT_FATAL);
-    }
-}
-
-/* Binds and listens on fd. The caller closes fd on failure. */
-static int bind_listener(int fd, const struct sockaddr_un *addr)
-{
-    if (unlink(addr->sun_path) != 0 && errno != ENOENT) {
-        say("unlink %s: %s", addr->sun_path, strerror(errno));
-        return -1;
-    }
-    if (bind(fd, (const struct sockaddr *)addr, sizeof *addr) != 0) {
-        say("bind %s: %s", addr->sun_path, strerror(errno));
-        return -1;
-    }
-    if (listen(fd, 1) != 0) {
-        say("listen: %s", strerror(errno));
-        return -1;
-    }
-    return 0;
-}
-
-static int make_listener(const char *path)
-{
-    struct sockaddr_un addr;
-    int fd;
-
-    memset(&addr, 0, sizeof addr);
-    addr.sun_family = AF_UNIX;
-    if (strlen(path) >= sizeof addr.sun_path) {
-        say("socket path too long: %s", path);
-        return -1;
-    }
-    strcpy(addr.sun_path, path);
-    fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    if (fd < 0) {
-        say("socket: %s", strerror(errno));
-        return -1;
-    }
-    if (bind_listener(fd, &addr) != 0) {
-        close(fd);
-        return -1;
-    }
-    return fd;
-}
-
-static int make_signalfd(void)
-{
-    sigset_t mask;
-
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGTERM);
-    sigaddset(&mask, SIGINT);
-    if (sigprocmask(SIG_BLOCK, &mask, NULL) != 0)
-        return -1;
-    signal(SIGPIPE, SIG_IGN);
-    return signalfd(-1, &mask, SFD_CLOEXEC | SFD_NONBLOCK);
+    daemon_heartbeat();
 }
 
 /* Sends queued replies. Returns 0 when empty, 1 if the peer would block, -1 if gone. */
@@ -212,7 +115,7 @@ static int read_batch(logsvc *svc, int client, logsvc_replies *q, bool *closed)
             break;
         }
         if (n < 0) {
-            say("recv: %s", strerror(errno));
+            daemon_say("recv: %s", strerror(errno));
             *closed = true;
             break;
         }
@@ -250,50 +153,50 @@ static int serve(const options *o, session *ss)
     scfg.dir = o->dir;
     scfg.segment_bytes = o->segment_bytes;
     scfg.max_total_bytes = LOG_MAX_TOTAL_BYTES;
-    scfg.heartbeat = heartbeat;
+    scfg.heartbeat = hb_cb;
 #ifdef LOGD_TEST_HOOKS
     scfg.sync_fn = test_sync;
 #endif
 
-    ss->sigfd = make_signalfd();
+    ss->sigfd = daemon_signalfd();
     if (ss->sigfd < 0) {
-        say("signalfd: %s", strerror(errno));
+        daemon_say("signalfd: %s", strerror(errno));
         return EXIT_FATAL;
     }
-    heartbeat(NULL); /* alive before the recovery scan, which can take a while */
+    daemon_heartbeat(); /* alive before the recovery scan, which can take a while */
     rc = logstore_open(&ss->store, &scfg);
     if (rc != 0) {
-        say("open %s: %s", o->dir, rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
+        daemon_say("open %s: %s", o->dir, rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
         return exit_code_for(rc);
     }
     ss->store_open = true;
-    say("recovery: %llu records, %llu skipped, %llu bytes truncated, last seq %u",
+    daemon_say("recovery: %llu records, %llu skipped, %llu bytes truncated, last seq %u",
         (unsigned long long)ss->store.scan.records, (unsigned long long)ss->store.scan.skipped,
         (unsigned long long)ss->store.scan.truncated_bytes, (unsigned)ss->store.scan.last_seq);
 
     rc = logboot_get(o->dir, o->uuid_path, ss->store.scan.max_boot_id, scfg.sync_fn, &boot);
     if (rc != 0) {
-        say("boot counter: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
+        daemon_say("boot counter: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
         return exit_code_for(rc);
     }
     logsvc_init(&svc, &ss->store, boot);
-    rc = logsvc_start(&svc, mono_ns(), wall_s());
+    rc = logsvc_start(&svc, daemon_now_ns(), wall_s());
     if (rc != 0) {
-        say("start marker: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
+        daemon_say("start marker: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
         return exit_code_for(rc);
     }
 
-    ss->listener = make_listener(o->sock);
+    ss->listener = daemon_listen(o->sock, 1);
     if (ss->listener < 0)
         return EXIT_FATAL;
-    say("up: boot %u, listening on %s", (unsigned)boot, o->sock);
-    last_hb = now_ms();
-    heartbeat(NULL);
+    daemon_say("up: boot %u, listening on %s", (unsigned)boot, o->sock);
+    last_hb = daemon_now_ms();
+    daemon_heartbeat();
 
     for (;;) {
         struct pollfd pfd[3];
         int npfd = 0, i_client = -1;
-        uint64_t now = now_ms();
+        uint64_t now = daemon_now_ms();
         uint64_t hb_due = last_hb + LOG_HEARTBEAT_MS;
         int timeout = (int)(hb_due > now ? hb_due - now : 0);
 
@@ -313,16 +216,16 @@ static int serve(const options *o, session *ss)
         }
 
         if (poll(pfd, (nfds_t)npfd, timeout) < 0 && errno != EINTR) {
-            say("poll: %s", strerror(errno));
+            daemon_say("poll: %s", strerror(errno));
             return EXIT_FATAL;
         }
-        now = now_ms();
+        now = daemon_now_ms();
 
         if (pfd[0].revents & POLLIN) {
             struct signalfd_siginfo si;
             if (read(ss->sigfd, &si, sizeof si) == (ssize_t)sizeof si) {
-                say("signal %u: shutting down", (unsigned)si.ssi_signo);
-                rc = logsvc_shutdown(&svc, mono_ns(), wall_s());
+                daemon_say("signal %u: shutting down", (unsigned)si.ssi_signo);
+                rc = logsvc_shutdown(&svc, daemon_now_ns(), wall_s());
                 return rc == 0 ? EXIT_OK : exit_code_for(rc);
             }
         }
@@ -331,7 +234,7 @@ static int serve(const options *o, session *ss)
             int nc = accept4(ss->listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
             if (nc >= 0) {
                 if (ss->client >= 0) { /* logicd restarted: the newest connection wins */
-                    say("new connection replaces the old one");
+                    daemon_say("new connection replaces the old one");
                     close(ss->client);
                     q.n = 0;
                     sent = 0;
@@ -340,7 +243,7 @@ static int serve(const options *o, session *ss)
                 i_client = -1; /* poll set is stale; handle it next round */
             } else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR &&
                        errno != ECONNABORTED) {
-                say("accept: %s", strerror(errno));
+                daemon_say("accept: %s", strerror(errno));
                 return EXIT_FATAL;
             }
         }
@@ -355,7 +258,7 @@ static int serve(const options *o, session *ss)
             } else if (pfd[i_client].revents & (POLLIN | POLLHUP | POLLERR)) {
                 rc = read_batch(&svc, ss->client, &q, &closed);
                 if (rc != 0) {
-                    say("log write failed: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
+                    daemon_say("log write failed: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
                     return exit_code_for(rc);
                 }
                 if (!closed && q.n > 0 && flush_replies(ss->client, &q, &sent) < 0)
@@ -366,7 +269,7 @@ static int serve(const options *o, session *ss)
                  * logicd's to resend. */
                 rc = logsvc_sync(&svc);
                 if (rc != 0) {
-                    say("sync on close failed");
+                    daemon_say("sync on close failed");
                     return exit_code_for(rc);
                 }
                 close(ss->client);
@@ -382,7 +285,7 @@ static int serve(const options *o, session *ss)
             if (now >= flush_at) {
                 rc = logstore_flush(&ss->store);
                 if (rc != 0) {
-                    say("flush failed: %s", strerror(errno));
+                    daemon_say("flush failed: %s", strerror(errno));
                     return exit_code_for(rc);
                 }
                 flush_at = 0;
@@ -392,7 +295,7 @@ static int serve(const options *o, session *ss)
         }
 
         if (now - last_hb >= (uint64_t)LOG_HEARTBEAT_MS) {
-            heartbeat(NULL);
+            daemon_heartbeat();
             last_hb = now;
         }
     }
@@ -433,6 +336,7 @@ int main(int argc, char **argv)
         .hb_fd = -1,
     };
 
+    daemon_set_name("logd");
     for (int i = 1; i < argc; i += 2) {
         char *end;
         if (i + 1 >= argc)
@@ -456,13 +360,9 @@ int main(int argc, char **argv)
         }
     }
 
-    if (o.hb_fd >= 0) {
-        int fl = fcntl(o.hb_fd, F_GETFL);
-        if (fl < 0 || fcntl(o.hb_fd, F_SETFL, fl | O_NONBLOCK) != 0) {
-            say("--hb-fd %d: %s", o.hb_fd, strerror(errno));
-            return EXIT_USAGE;
-        }
-        hb_fd = o.hb_fd;
+    if (o.hb_fd >= 0 && daemon_hb_open(o.hb_fd) != 0) {
+        daemon_say("--hb-fd %d: %s", o.hb_fd, strerror(errno));
+        return EXIT_USAGE;
     }
 #ifdef LOGD_TEST_HOOKS
     if (getenv("LOGD_FAIL_SYNC_AFTER"))

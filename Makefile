@@ -12,11 +12,11 @@ HDRS := $(wildcard src/*/*.h config/*.h)
 
 # logd and its socket tests need Linux (signalfd, accept4, AF_UNIX SOCK_SEQPACKET).
 # On a Mac, `make linux-test` runs them in a container.
-LOGD_SRC := src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
+LOGD_SRC := src/common/daemon.c src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
 IPC_SRC  := src/log/logrec.c src/log/logstore.c src/log/logclient.c tests/test_logipc.c
 CHILD_SRC := src/sup/child.c
-BOUQUETD_SRC := src/sup/bouquetd.c src/sup/child.c src/sup/restart.c
-LOGICD_SRC := src/logic/logicd.c src/logic/logic.c src/ipc/msg.c src/log/logclient.c src/log/logrec.c
+BOUQUETD_SRC := src/common/daemon.c src/sup/bouquetd.c src/sup/child.c src/sup/restart.c
+LOGICD_SRC := src/common/daemon.c src/logic/logicd.c src/logic/logic.c src/ipc/msg.c src/log/logclient.c src/log/logrec.c
 DOCKER_IMAGE ?= bouquet-test
 
 # Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c

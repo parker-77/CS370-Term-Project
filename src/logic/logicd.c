@@ -23,19 +23,17 @@
 
 #include <assert.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/signalfd.h>
 #include <sys/socket.h>
-#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
+#include "../common/daemon.h"
 #include "../ipc/msg.h"
 #include "../log/logclient.h"
 #include "logic.h"
@@ -83,53 +81,9 @@ typedef struct {
     uint64_t        bad_msgs, stale_msgs, lost_msgs;
 } session;
 
-static int hb_fd = -1;
-
-static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-
-static void say(const char *fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    fputs("logicd: ", stderr);
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
-    va_end(ap);
-}
-
-static uint64_t now_ns(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec;
-}
-
-static uint64_t now_ms(void)
-{
-    return now_ns() / 1000000u;
-}
-
 static uint32_t wall_s(void)
 {
     return (uint32_t)time(NULL);
-}
-
-/* One byte to the supervisor's pipe. A closed pipe means the supervisor is gone. */
-static void heartbeat(void)
-{
-    if (hb_fd < 0)
-        return;
-    for (;;) {
-        ssize_t n = write(hb_fd, "h", 1);
-        if (n == 1)
-            return;
-        if (n < 0 && errno == EINTR)
-            continue;
-        if (n < 0 && errno == EAGAIN)
-            return; /* supervisor is slow, not gone */
-        say("heartbeat pipe: %s, exiting", strerror(errno));
-        _exit(EXIT_FATAL);
-    }
 }
 
 static logic_source core_source(int src)
@@ -156,7 +110,7 @@ static void flush_pending(session *ss)
 
     while (sent < ss->n_pend) {
         const pending_verdict *v = &ss->pend[sent];
-        if (logclient_send_decision(&ss->lc, now_ms(), v->type, v->t_ns, v->grams,
+        if (logclient_send_decision(&ss->lc, daemon_now_ms(), v->type, v->t_ns, v->grams,
                                     wall_s()) != 0)
             break; /* logd has LOG_MAX_UNACKED outstanding: wait for an ACK */
         sent++;
@@ -189,7 +143,7 @@ static void queue_verdicts(session *ss, const logic_actions *a)
 
 static void log_event(session *ss, log_type t, uint64_t t_ns, int32_t value)
 {
-    logclient_send_event(&ss->lc, now_ms(), t, t_ns, value, wall_s());
+    logclient_send_event(&ss->lc, daemon_now_ms(), t, t_ns, value, wall_s());
 }
 
 /* ---- sensor health ------------------------------------------------------- */
@@ -206,12 +160,12 @@ static void update_fault(session *ss, int src)
         int32_t reason = ss->explicit_fault[src] ? ss->fault_reason[src]
                                                  : LOGICD_FAULT_DISCONNECT;
         logic_sensor_fault(&ss->ls, core_source(src));
-        log_event(ss, LOG_T_SENSOR_FAULT, now_ns(), reason);
-        say("sensor %d faulted (reason %d): takes in its window end UNKNOWN", src, reason);
+        log_event(ss, LOG_T_SENSOR_FAULT, daemon_now_ns(), reason);
+        daemon_say("sensor %d faulted (reason %d): takes in its window end UNKNOWN", src, reason);
     } else {
         logic_sensor_ok(&ss->ls, core_source(src));
-        log_event(ss, LOG_T_SENSOR_OK, now_ns(), src);
-        say("sensor %d healthy", src);
+        log_event(ss, LOG_T_SENSOR_OK, daemon_now_ns(), src);
+        daemon_say("sensor %d healthy", src);
     }
 }
 
@@ -243,7 +197,7 @@ static msg_result on_hello(session *ss, conn *c, const sensor_msg *m)
     for (int i = 0; i < LOGICD_MAX_CONNS; i++) {
         conn *o = &ss->conns[i];
         if (o != c && o->fd >= 0 && o->src == src) {
-            say("sensor %d reconnected: old connection replaced", src);
+            daemon_say("sensor %d reconnected: old connection replaced", src);
             close_conn(ss, o);
         }
     }
@@ -265,7 +219,7 @@ static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
     }
     if (c->seen && m->seq > c->last_seq + 1) {
         ss->lost_msgs += m->seq - c->last_seq - 1;
-        say("sensor %d: seq %u -> %u, %u lost", src, (unsigned)c->last_seq,
+        daemon_say("sensor %d: seq %u -> %u, %u lost", src, (unsigned)c->last_seq,
             (unsigned)m->seq, (unsigned)(m->seq - c->last_seq - 1));
     }
     c->seen = true;
@@ -276,7 +230,7 @@ static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
      * readings is judged in order instead of piling into the take table.
      * Clamped to now: a sensor with a wrong clock cannot force early verdicts.
      */
-    logic_tick(&ss->ls, m->mono_ns < now_ns() ? m->mono_ns : now_ns(), &a);
+    logic_tick(&ss->ls, m->mono_ns < daemon_now_ns() ? m->mono_ns : daemon_now_ns(), &a);
     queue_verdicts(ss, &a);
 
     ss->stale[src] = false;
@@ -377,7 +331,7 @@ static void accept_conn(session *ss)
 
     if (fd < 0) {
         if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR && errno != ECONNABORTED)
-            say("accept: %s", strerror(errno));
+            daemon_say("accept: %s", strerror(errno));
         return;
     }
     for (int i = 0; i < LOGICD_MAX_CONNS; i++) {
@@ -386,79 +340,22 @@ static void accept_conn(session *ss)
             return;
         }
     }
-    say("too many connections: refusing one");
+    daemon_say("too many connections: refusing one");
     close(fd);
-}
-
-/* ---- sockets ------------------------------------------------------------- */
-
-/* Binds and listens on fd. The caller closes fd on failure. */
-static int bind_listener(int fd, const struct sockaddr_un *addr)
-{
-    if (unlink(addr->sun_path) != 0 && errno != ENOENT) {
-        say("unlink %s: %s", addr->sun_path, strerror(errno));
-        return -1;
-    }
-    if (bind(fd, (const struct sockaddr *)addr, sizeof *addr) != 0) {
-        say("bind %s: %s", addr->sun_path, strerror(errno));
-        return -1;
-    }
-    if (listen(fd, LOGICD_MAX_CONNS) != 0) {
-        say("listen: %s", strerror(errno));
-        return -1;
-    }
-    return 0;
-}
-
-static int make_listener(const char *path)
-{
-    struct sockaddr_un addr;
-    int fd;
-
-    memset(&addr, 0, sizeof addr);
-    addr.sun_family = AF_UNIX;
-    if (strlen(path) >= sizeof addr.sun_path) {
-        say("socket path too long: %s", path);
-        return -1;
-    }
-    strcpy(addr.sun_path, path);
-    fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    if (fd < 0) {
-        say("socket: %s", strerror(errno));
-        return -1;
-    }
-    if (bind_listener(fd, &addr) != 0) {
-        close(fd);
-        return -1;
-    }
-    return fd;
-}
-
-static int make_signalfd(void)
-{
-    sigset_t mask;
-
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGTERM);
-    sigaddset(&mask, SIGINT);
-    if (sigprocmask(SIG_BLOCK, &mask, NULL) != 0)
-        return -1;
-    signal(SIGPIPE, SIG_IGN);
-    return signalfd(-1, &mask, SFD_CLOEXEC | SFD_NONBLOCK);
 }
 
 /* ---- main loop ----------------------------------------------------------- */
 
 static void pump_logd(session *ss)
 {
-    logclient_tick(&ss->lc, now_ms());
+    logclient_tick(&ss->lc, daemon_now_ms());
     flush_pending(ss);
 }
 
 /* Milliseconds until the next thing logicd must do on its own. */
 static int next_timeout_ms(const session *ss, uint64_t last_hb)
 {
-    uint64_t now = now_ns(), nowm = now_ms();
+    uint64_t now = daemon_now_ns(), nowm = daemon_now_ms();
     uint64_t hb_due = last_hb + LOGICD_HEARTBEAT_MS;
     int64_t t = hb_due > nowm ? (int64_t)(hb_due - nowm) : 0;
     uint64_t dl = logic_next_deadline(&ss->ls);
@@ -480,18 +377,18 @@ static int next_timeout_ms(const session *ss, uint64_t last_hb)
 /* Waits for logd to acknowledge everything. Returns true if nothing is left unacked. */
 static bool drain(session *ss)
 {
-    uint64_t end = now_ms() + LOGICD_DRAIN_MS;
+    uint64_t end = daemon_now_ms() + LOGICD_DRAIN_MS;
 
-    while (now_ms() < end && (ss->lc.n_unacked > 0 || ss->n_pend > 0)) {
+    while (daemon_now_ms() < end && (ss->lc.n_unacked > 0 || ss->n_pend > 0)) {
         struct pollfd pf = { .fd = logclient_fd(&ss->lc), .events = POLLIN };
 
         pump_logd(ss);
         if (pf.fd >= 0 && poll(&pf, 1, 20) > 0)
-            logclient_on_readable(&ss->lc, now_ms());
+            logclient_on_readable(&ss->lc, daemon_now_ms());
         else if (pf.fd < 0)
             poll(NULL, 0, 20);
         flush_pending(ss);
-        heartbeat();
+        daemon_heartbeat();
     }
     return ss->lc.n_unacked == 0 && ss->n_pend == 0;
 }
@@ -508,7 +405,7 @@ static int serve(const options *o, session *ss)
     if (o->min_take_grams)
         cfg.min_take_grams = o->min_take_grams;
     if (logic_init(&ss->ls, &cfg) != 0) {
-        say("invalid window or threshold");
+        daemon_say("invalid window or threshold");
         return EXIT_USAGE;
     }
     for (int i = 0; i < SM_SRC_COUNT; i++) {
@@ -520,23 +417,23 @@ static int serve(const options *o, session *ss)
     for (int i = 0; i < LOGICD_MAX_CONNS; i++)
         ss->conns[i] = (conn){ .fd = -1, .src = -1 };
     if (logclient_init(&ss->lc, o->logd_sock) != 0) {
-        say("logd socket path too long: %s", o->logd_sock);
+        daemon_say("logd socket path too long: %s", o->logd_sock);
         return EXIT_USAGE;
     }
 
-    ss->sigfd = make_signalfd();
+    ss->sigfd = daemon_signalfd();
     if (ss->sigfd < 0) {
-        say("signalfd: %s", strerror(errno));
+        daemon_say("signalfd: %s", strerror(errno));
         return EXIT_FATAL;
     }
-    heartbeat();
-    ss->listener = make_listener(o->sock);
+    daemon_heartbeat();
+    ss->listener = daemon_listen(o->sock, LOGICD_MAX_CONNS);
     if (ss->listener < 0)
         return EXIT_FATAL;
-    say("up: listening on %s, logd at %s, window %llu ms", o->sock, o->logd_sock,
+    daemon_say("up: listening on %s, logd at %s, window %llu ms", o->sock, o->logd_sock,
         (unsigned long long)(cfg.window_ns / 1000000u));
-    last_hb = now_ms();
-    heartbeat();
+    last_hb = daemon_now_ms();
+    daemon_heartbeat();
 
     for (;;) {
         struct pollfd pfd[3 + LOGICD_MAX_CONNS];
@@ -560,24 +457,24 @@ static int serve(const options *o, session *ss)
         }
 
         if (poll(pfd, (nfds_t)npfd, next_timeout_ms(ss, last_hb)) < 0 && errno != EINTR) {
-            say("poll: %s", strerror(errno));
+            daemon_say("poll: %s", strerror(errno));
             return EXIT_FATAL;
         }
 
         if (pfd[0].revents & POLLIN) {
             struct signalfd_siginfo si;
             if (read(ss->sigfd, &si, sizeof si) == (ssize_t)sizeof si) {
-                say("signal %u: shutting down", (unsigned)si.ssi_signo);
+                daemon_say("signal %u: shutting down", (unsigned)si.ssi_signo);
                 bool clean = drain(ss);
                 if (!clean)
-                    say("%d decision(s) never acknowledged by logd", ss->lc.n_unacked + ss->n_pend);
+                    daemon_say("%d decision(s) never acknowledged by logd", ss->lc.n_unacked + ss->n_pend);
                 return clean ? EXIT_OK : EXIT_FATAL;
             }
         }
         if (pfd[1].revents & POLLIN)
             accept_conn(ss);
         if (pfd[2].revents & (POLLIN | POLLHUP | POLLERR)) {
-            logclient_on_readable(&ss->lc, now_ms());
+            logclient_on_readable(&ss->lc, daemon_now_ms());
             flush_pending(ss);
         }
         for (int k = 3; k < npfd; k++) {
@@ -592,13 +489,13 @@ static int serve(const options *o, session *ss)
 
         {
             logic_actions a;
-            logic_tick(&ss->ls, now_ns(), &a);
+            logic_tick(&ss->ls, daemon_now_ns(), &a);
             queue_verdicts(ss, &a);
         }
         pump_logd(ss);
-        if (now_ms() - last_hb >= (uint64_t)LOGICD_HEARTBEAT_MS) {
-            heartbeat();
-            last_hb = now_ms();
+        if (daemon_now_ms() - last_hb >= (uint64_t)LOGICD_HEARTBEAT_MS) {
+            daemon_heartbeat();
+            last_hb = daemon_now_ms();
         }
     }
 }
@@ -634,19 +531,6 @@ static int usage(void)
     return EXIT_USAGE;
 }
 
-static bool parse_u64(const char *s, uint64_t *out)
-{
-    char *end;
-    unsigned long long v;
-
-    errno = 0;
-    v = strtoull(s, &end, 10);
-    if (errno != 0 || end == s || *end != '\0' || s[0] == '-')
-        return false;
-    *out = v;
-    return true;
-}
-
 int main(int argc, char **argv)
 {
     options o = {
@@ -658,6 +542,7 @@ int main(int argc, char **argv)
         .min_take_grams = 0,
     };
 
+    daemon_set_name("logicd");
     for (int i = 1; i < argc; i += 2) {
         uint64_t v;
         if (i + 1 >= argc)
@@ -667,19 +552,19 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--logd-sock") == 0) {
             o.logd_sock = argv[i + 1];
         } else if (strcmp(argv[i], "--hb-fd") == 0) {
-            if (!parse_u64(argv[i + 1], &v) || v > 1023)
+            if (!daemon_parse_u64(argv[i + 1], &v) || v > 1023)
                 return usage();
             o.hb_fd = (int)v;
         } else if (strcmp(argv[i], "--window-ms") == 0) {
-            if (!parse_u64(argv[i + 1], &v) || v == 0)
+            if (!daemon_parse_u64(argv[i + 1], &v) || v == 0)
                 return usage();
             o.window_ms = v;
         } else if (strcmp(argv[i], "--pre-window-ms") == 0) {
-            if (!parse_u64(argv[i + 1], &v) || v == UINT64_MAX)
+            if (!daemon_parse_u64(argv[i + 1], &v) || v == UINT64_MAX)
                 return usage();
             o.pre_window_ms = v;
         } else if (strcmp(argv[i], "--min-take-grams") == 0) {
-            if (!parse_u64(argv[i + 1], &v) || v == 0 || v > INT32_MAX)
+            if (!daemon_parse_u64(argv[i + 1], &v) || v == 0 || v > INT32_MAX)
                 return usage();
             o.min_take_grams = (int32_t)v;
         } else {
@@ -687,13 +572,9 @@ int main(int argc, char **argv)
         }
     }
 
-    if (o.hb_fd >= 0) {
-        int fl = fcntl(o.hb_fd, F_GETFL);
-        if (fl < 0 || fcntl(o.hb_fd, F_SETFL, fl | O_NONBLOCK) != 0) {
-            say("--hb-fd %d: %s", o.hb_fd, strerror(errno));
-            return EXIT_USAGE;
-        }
-        hb_fd = o.hb_fd;
+    if (o.hb_fd >= 0 && daemon_hb_open(o.hb_fd) != 0) {
+        daemon_say("--hb-fd %d: %s", o.hb_fd, strerror(errno));
+        return EXIT_USAGE;
     }
     return run(&o);
 }

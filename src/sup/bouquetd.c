@@ -26,9 +26,9 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <systemd/sd-daemon.h>
-#include <time.h>
 #include <unistd.h>
 
+#include "../common/daemon.h"
 #include "child.h"
 #include "restart.h"
 
@@ -96,13 +96,6 @@ static void say(const char *level, const char *fmt, ...)
     vfprintf(stderr, fmt, ap);
     fputc('\n', stderr);
     va_end(ap);
-}
-
-static uint64_t now_ms(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
 }
 
 static const char *state_text(cstate s)
@@ -424,7 +417,7 @@ static void read_signals(sup *s, bool *chld)
  */
 static void stop_one(sup *s, slot *c)
 {
-    uint64_t now = now_ms();
+    uint64_t now = daemon_now_ms();
     uint64_t deadline = now + opt->stop_timeout_ms;
     bool killed = false;
     bool wedged = false;
@@ -436,7 +429,7 @@ static void stop_one(sup *s, slot *c)
         struct pollfd pf = { .fd = s->sigfd, .events = POLLIN };
         bool chld = false;
 
-        now = now_ms();
+        now = daemon_now_ms();
         if (!wedged)
             tick_watchdog(s, now);
         if (!wedged && now >= deadline) {
@@ -455,7 +448,7 @@ static void stop_one(sup *s, slot *c)
         }
         if (poll(&pf, 1, 100) > 0)
             read_signals(s, &chld);
-        reap(s, now_ms());
+        reap(s, daemon_now_ms());
     }
     close_hb(c);
     c->state = ST_OFF;
@@ -480,7 +473,7 @@ static void stop_all(sup *s)
 
 static void sup_init(sup *s)
 {
-    uint64_t now = now_ms();
+    uint64_t now = daemon_now_ms();
     uint64_t usec = 0;
 
     memset(s, 0, sizeof *s);
@@ -507,7 +500,7 @@ static int serve(sup *s)
         int owner[1 + CH_COUNT];
         int np = 0;
         bool chld = false;
-        uint64_t now = now_ms();
+        uint64_t now = daemon_now_ms();
 
         pf[np] = (struct pollfd){ .fd = s->sigfd, .events = POLLIN };
         owner[np++] = -1;
@@ -521,7 +514,7 @@ static int serve(sup *s)
             say("ERROR", "poll: %s", strerror(errno));
             return EXIT_FATAL;
         }
-        now = now_ms();
+        now = daemon_now_ms();
         for (int k = 0; k < np; k++) {
             if (!pf[k].revents)
                 continue;
@@ -579,17 +572,6 @@ static int usage(void)
     return EXIT_USAGE;
 }
 
-static bool parse_u64(const char *text, uint64_t *out)
-{
-    char *end;
-
-    if (*text == '\0' || *text == '-')
-        return false;
-    errno = 0;
-    *out = strtoull(text, &end, 10);
-    return errno == 0 && *end == '\0';
-}
-
 static bool set_path(char *dst, const char *src)
 {
     if (strlen(src) >= CHILD_PATH_MAX)
@@ -632,7 +614,7 @@ static bool parse_bin(options *o, const char *spec)
 /* A numeric flag; false if the text is not a number or is zero. */
 static bool parse_ms(const char *text, uint64_t *out)
 {
-    return parse_u64(text, out) && *out > 0 && *out <= 0xFFFFFFFFu;
+    return daemon_parse_u64(text, out) && *out > 0 && *out <= 0xFFFFFFFFu;
 }
 
 static bool parse_flag(options *o, const char *flag, const char *val)
