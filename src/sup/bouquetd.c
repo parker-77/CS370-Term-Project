@@ -416,12 +416,18 @@ static void read_signals(sup *s, bool *chld)
 
 /* ---- shutdown ----------------------------------------------------------- */
 
-/* SIGTERM, wait, SIGKILL; returns when the child is reaped (or the kernel will not let go). */
+/*
+ * SIGTERM, wait, SIGKILL; returns only when the child is reaped. A child the
+ * kernel will not release (stuck in D state) is never abandoned: we stop the
+ * watchdog pings and keep waiting, so systemd's watchdog or stop timeout takes
+ * over the whole cgroup instead of bouquetd exiting with the child still alive.
+ */
 static void stop_one(sup *s, slot *c)
 {
     uint64_t now = now_ms();
     uint64_t deadline = now + opt->stop_timeout_ms;
     bool killed = false;
+    bool wedged = false;
 
     say("INFO", "stopping %s pid %d", child_name(c->id), (int)c->pid);
     if (kill(c->pid, SIGTERM) != 0 && errno != ESRCH)
@@ -431,19 +437,21 @@ static void stop_one(sup *s, slot *c)
         bool chld = false;
 
         now = now_ms();
-        tick_watchdog(s, now);
-        if (now >= deadline) {
+        if (!wedged)
+            tick_watchdog(s, now);
+        if (!wedged && now >= deadline) {
             if (killed) {
-                say("ERROR", "%s pid %d will not die, giving up on it", child_name(c->id),
-                    (int)c->pid);
-                c->pid = 0;
-                break;
+                say("ERROR", "%s pid %d will not die after SIGKILL, waiting; systemd will take over",
+                    child_name(c->id), (int)c->pid);
+                wedged = true;
+            } else {
+                say("WARN", "%s pid %d ignored SIGTERM for %u ms, SIGKILL", child_name(c->id),
+                    (int)c->pid, opt->stop_timeout_ms);
+                if (kill(c->pid, SIGKILL) != 0 && errno != ESRCH)
+                    say("ERROR", "%s: kill: %s", child_name(c->id), strerror(errno));
+                killed = true;
+                deadline = now + KILL_REAP_MS;
             }
-            say("WARN", "%s pid %d ignored SIGTERM for %u ms, SIGKILL", child_name(c->id),
-                (int)c->pid, opt->stop_timeout_ms);
-            kill(c->pid, SIGKILL);
-            killed = true;
-            deadline = now + KILL_REAP_MS;
         }
         if (poll(&pf, 1, 100) > 0)
             read_signals(s, &chld);
