@@ -556,16 +556,6 @@ static int run(void)
         say("ERROR", "%s is not a directory", opt->paths.rundir);
         return EXIT_FATAL;
     }
-    /* Stale sockets from a previous run would make a server's bind fail. */
-    {
-        static const char *const socks[] = { "logd.sock", "logicd.sock" };
-        char path[CHILD_PATH_MAX * 2];
-        for (size_t i = 0; i < sizeof socks / sizeof socks[0]; i++) {
-            snprintf(path, sizeof path, "%s/%s", opt->paths.rundir, socks[i]);
-            if (unlink(path) != 0 && errno != ENOENT)
-                say("WARN", "unlink %s: %s", path, strerror(errno));
-        }
-    }
     s.sigfd = make_signalfd();
     if (s.sigfd < 0)
         return EXIT_FATAL;
