@@ -1,0 +1,208 @@
+CC     ?= cc
+CFLAGS ?= -std=c17 -Wall -Wextra -Werror -O2 -g
+override CPPFLAGS += -Iconfig -D_POSIX_C_SOURCE=200809L
+# macOS hides some POSIX.1-2008 calls (mkdtemp) under a strict _POSIX_C_SOURCE.
+ifeq ($(shell uname -s),Darwin)
+override CPPFLAGS += -D_DARWIN_C_SOURCE
+endif
+
+SAN := -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+
+HDRS := $(wildcard src/*/*.h config/*.h)
+
+# logd and its socket tests need Linux (signalfd, accept4, AF_UNIX SOCK_SEQPACKET).
+# On a Mac, `make linux-test` runs them in a container.
+LOGD_SRC := src/common/daemon.c src/log/logd.c src/log/logsvc.c src/log/logstore.c src/log/logboot.c src/log/logrec.c
+IPC_SRC  := src/log/logrec.c src/log/logstore.c src/log/logclient.c tests/test_logipc.c
+CHILD_SRC := src/sup/child.c
+BOUQUETD_SRC := src/common/daemon.c src/sup/bouquetd.c src/sup/child.c src/sup/restart.c
+LOGICD_SRC := src/common/daemon.c src/logic/logicd.c src/logic/logic.c src/ipc/msg.c src/log/logclient.c src/log/logrec.c
+DOCKER_IMAGE ?= bouquet-test
+
+# Each test links its own sources: SRC_<name> builds build/test_<name> from tests/test_<name>.c
+SRC_logic    := src/logic/logic.c
+SRC_logrec   := src/log/logrec.c
+SRC_logstore := src/log/logrec.c src/log/logstore.c
+SRC_logboot  := src/log/logrec.c src/log/logstore.c src/log/logboot.c
+SRC_logsvc   := src/log/logrec.c src/log/logstore.c src/log/logsvc.c
+SRC_msg      := src/log/logrec.c src/ipc/msg.c
+SRC_restart  := src/sup/restart.c
+TESTS        := logic logrec logstore logboot logsvc msg restart
+
+# Everything `make check` runs (see the native/Docker section below).
+CHECK_TARGETS := all test asan ipc-test ipc-asan logicd-test logicd-asan child-test child-asan \
+                 supervisor-test supervisor-asan memcheck
+DOCKER_TARGETS := $(CHECK_TARGETS) check
+
+.PHONY: all test asan memcheck clean ipc-test ipc-asan logicd-test logicd-asan child-test child-asan supervisor-test supervisor-asan docker-image linux-test check help $(addprefix docker-,$(CHECK_TARGETS)) docker-check
+
+all: build/logic.o build/logrec.o build/logstore.o build/logboot.o build/logsvc.o build/logclient.o build/msg.o build/restart.o
+ifeq ($(shell uname -s),Linux)
+all: build/logd build/logicd build/bouquetd
+endif
+
+build/logic.o: src/logic/logic.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logrec.o: src/log/logrec.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logstore.o: src/log/logstore.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logboot.o: src/log/logboot.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logsvc.o: src/log/logsvc.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logclient.o: src/log/logclient.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/restart.o: src/sup/restart.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/msg.o: src/ipc/msg.c $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+build/logd: $(LOGD_SRC) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGD_SRC) -o $@
+
+build/logicd: $(LOGICD_SRC) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGICD_SRC) -o $@
+
+# bouquetd links libsystemd for sd_notify (apt install libsystemd-dev).
+build/bouquetd: $(BOUQUETD_SRC) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(BOUQUETD_SRC) -o $@ -lsystemd
+
+# Tests are rebuilt every time so a changed CPPFLAGS is honored.
+# $(1) = test name  $(2) = binary suffix  $(3) = extra flags
+define run_test
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
+	./build/test_$(1)$(2)
+
+endef
+
+test:
+	@mkdir -p build
+	$(foreach t,$(TESTS),$(call run_test,$(t),,))
+
+asan:
+	@mkdir -p build
+	$(foreach t,$(TESTS),$(call run_test,$(t),_asan,$(SAN)))
+
+# valgrind over the portable test binaries (Linux; `make linux-test` runs it in the container).
+# FUZZ_ITERS is small because valgrind is slow.
+memcheck:
+	@mkdir -p build
+	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
+		FUZZ_ITERS=60 valgrind -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=all ./build/test_$(t)_vg && ) true
+
+# One-time (needs network): the test image with libsystemd-dev and valgrind.
+docker-image:
+	docker build -t $(DOCKER_IMAGE) docker/
+
+# Linux only. logd_test is built with the sync-failure hook the production binary lacks.
+ipc-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(LOGD_SRC) -o build/logd_test
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(IPC_SRC) -o build/test_logipc
+	./build/test_logipc ./build/logd_test
+
+ipc-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(SAN) $(LOGD_SRC) -o build/logd_test_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(IPC_SRC) -o build/test_logipc_asan
+	./build/test_logipc_asan ./build/logd_test_asan
+
+# child.c: command lines, fork/exec hygiene. Linux only.
+child-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/fakechild.c -o build/fakechild
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(CHILD_SRC) tests/test_child.c -o build/test_child
+	./build/test_child ./build/fakechild
+
+child-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) tests/fakechild.c -o build/fakechild_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(CHILD_SRC) tests/test_child.c -o build/test_child_asan
+	./build/test_child_asan ./build/fakechild_asan
+
+# bouquetd supervising fakechild stand-ins. Linux only.
+supervisor-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/fakechild.c -o build/fakechild
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(BOUQUETD_SRC) -o build/bouquetd -lsystemd
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/test_bouquetd.c -o build/test_bouquetd
+	./build/test_bouquetd ./build/bouquetd ./build/fakechild
+
+supervisor-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) tests/fakechild.c -o build/fakechild_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(BOUQUETD_SRC) -o build/bouquetd_asan -lsystemd
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) tests/test_bouquetd.c -o build/test_bouquetd_asan
+	./build/test_bouquetd_asan ./build/bouquetd_asan ./build/fakechild_asan
+
+# Fork+exec the real logd and logicd with heartbeat pipes and fake sensors. Linux only.
+logicd-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(LOGD_SRC) -o build/logd_test
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LOGICD_SRC) -o build/logicd
+	$(CC) $(CPPFLAGS) $(CFLAGS) src/logic/logic.c src/ipc/msg.c src/log/logrec.c tests/test_logicd.c -o build/test_logicd
+	./build/test_logicd ./build/logd_test ./build/logicd
+
+logicd-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -DLOGD_TEST_HOOKS $(CFLAGS) $(SAN) $(LOGD_SRC) -o build/logd_test_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(LOGICD_SRC) -o build/logicd_asan
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) src/logic/logic.c src/ipc/msg.c src/log/logrec.c tests/test_logicd.c -o build/test_logicd_asan
+	./build/test_logicd_asan ./build/logd_test_asan ./build/logicd_asan
+
+# ---- native or Docker ---------------------------------------------------------
+#
+# Every target above runs natively. Linux-only ones (ipc-*, logicd-*, child-*,
+# supervisor-*, and the daemons in `all`) need Linux, so on a Mac run them in the
+# container instead: `make docker-<target>` runs `make <target>` in a fresh copy
+# of the tree inside $(DOCKER_IMAGE), e.g.
+#
+#     make docker-asan            make docker-supervisor-test       make docker-check
+#
+# `make check` is the whole suite natively (Linux); `make docker-check` is the same
+# in the container. The project is mounted read-only and copied, so nothing is
+# written to the host and Mac-built objects are never reused.
+
+ifeq ($(shell uname -s),Linux)
+check:
+	@set -e; for t in $(CHECK_TARGETS); do $(MAKE) $$t; done
+else
+check:
+	@echo "make check needs Linux; use 'make docker-check' (or 'make test' / 'make asan' natively)"
+	@false
+endif
+
+$(addprefix docker-,$(DOCKER_TARGETS)): docker-%:
+	docker run --rm -v "$(CURDIR)":/src:ro -w /work $(DOCKER_IMAGE) \
+		sh -c 'cp -r /src/. /work && make clean && make $*'
+
+# Old name for docker-check.
+linux-test: docker-check
+
+help:
+	@echo "native:  make [all|test|asan|memcheck|check]            (check = everything, Linux only)"
+	@echo "         make [ipc|logicd|child|supervisor]-[test|asan]  (Linux only)"
+	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
+	@echo "         make docker-image                               build the test image once"
+
+clean:
+	rm -rf build
