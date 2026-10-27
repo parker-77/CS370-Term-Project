@@ -58,6 +58,7 @@ typedef struct {
     int      fd;
     int      src;   /* sm_source once HELLO arrives, -1 before */
     bool     seen;  /* a reading has arrived on this connection */
+    bool     parked; /* hung up with a backlog while logd is backed up: not polled */
     uint32_t last_seq;
 } conn;
 
@@ -165,6 +166,13 @@ static void flush_pending(session *ss)
         memmove(ss->pend, ss->pend + sent, (size_t)ss->n_pend * sizeof ss->pend[0]);
     }
 }
+
+/*
+ * No sensor is read while verdicts are pending, so the queue holds at most what
+ * the core's tables held when reading stopped plus one message's verdicts.
+ */
+_Static_assert(LOGICD_PENDING_MAX >= 2 * LOGIC_MAX_ACTIONS,
+               "pending queue must hold a full table flush plus one message's verdicts");
 
 static void queue_verdicts(session *ss, const logic_actions *a)
 {
@@ -315,7 +323,8 @@ static msg_result on_message(session *ss, conn *c, const sensor_msg *m)
 
 static void read_conn(session *ss, conn *c)
 {
-    for (int i = 0; i < LOGICD_MSGS_PER_WAKE && c->fd >= 0; i++) {
+    /* logd is backed up while n_pend > 0: stop reading sensors until it catches up */
+    for (int i = 0; i < LOGICD_MSGS_PER_WAKE && c->fd >= 0 && ss->n_pend == 0; i++) {
         sensor_msg m;
         ssize_t n = recv(c->fd, &m, sizeof m, MSG_DONTWAIT | MSG_TRUNC);
 
@@ -339,9 +348,27 @@ static void read_conn(session *ss, conn *c)
             close_conn(ss, c);
             return;
         }
-        if (ss->n_pend > 0)
-            return; /* logd is backed up: stop reading sensors until it catches up */
     }
+}
+
+/*
+ * A sensor woke poll while logd is backed up, so it is not read. If it hung up
+ * with nothing queued it is closed now, so it is in doubt from this moment; if
+ * a backlog is queued it is parked until logd catches up, so poll does not spin
+ * on its hangup. Neither path produces a verdict.
+ */
+static void hold_conn(session *ss, conn *c)
+{
+    sensor_msg m;
+    ssize_t n;
+
+    do {
+        n = recv(c->fd, &m, sizeof m, MSG_PEEK | MSG_DONTWAIT);
+    } while (n < 0 && errno == EINTR);
+    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK))
+        close_conn(ss, c);
+    else
+        c->parked = true;
 }
 
 static void accept_conn(session *ss)
@@ -524,7 +551,9 @@ static int serve(const options *o, session *ss)
         pfd[npfd] = (struct pollfd){ .fd = logclient_fd(&ss->lc), .events = POLLIN };
         owner[npfd++] = -1;
         for (int i = 0; i < LOGICD_MAX_CONNS; i++) {
-            if (ss->conns[i].fd < 0)
+            if (ss->n_pend == 0)
+                ss->conns[i].parked = false;
+            if (ss->conns[i].fd < 0 || ss->conns[i].parked)
                 continue;
             pfd[npfd] = (struct pollfd){ .fd = ss->conns[i].fd, .events = sensor_events };
             owner[npfd++] = i;
@@ -553,7 +582,11 @@ static int serve(const options *o, session *ss)
         }
         for (int k = 3; k < npfd; k++) {
             conn *c = &ss->conns[owner[k]];
-            if (pfd[k].revents && c->fd == pfd[k].fd)
+            if (!pfd[k].revents || c->fd != pfd[k].fd)
+                continue;
+            if (ss->n_pend > 0)
+                hold_conn(ss, c);
+            else
                 read_conn(ss, c);
         }
 

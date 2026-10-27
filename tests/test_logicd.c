@@ -357,6 +357,74 @@ static void scenario_logd_frozen(void)
     }
 }
 
+/* CPU seconds (user + system) the process has used so far, or -1. */
+static double cpu_seconds(pid_t pid)
+{
+    char path[64], buf[1024];
+    unsigned long long ut, st;
+    snprintf(path, sizeof path, "/proc/%d/stat", (int)pid);
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return -1;
+    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    fclose(f);
+    buf[n] = '\0';
+    const char *p = strrchr(buf, ')'); /* comm may contain spaces */
+    /* after ") ": state(3) ... utime(14) stime(15) */
+    if (!p || sscanf(p + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &ut, &st) != 2)
+        return -1;
+    return (double)(ut + st) / (double)sysconf(_SC_CLK_TCK);
+}
+
+/*
+ * logd frozen with verdicts already pending, then a sensor dumps a backlog and
+ * hangs up. logicd must not read the backlog while pending (bounded queue, no
+ * abort), must not spin on the hangup, and must deliver every verdict later.
+ */
+static void scenario_logd_frozen_sensor_hangup(void)
+{
+    rig r;
+    sensor pird, scaled;
+    enum { SLOW = 20, BURST = 80 };
+
+    rig_up(&r, "150");
+    sensor_connect(&pird, r.e.logicd_sock, SM_SRC_PIRD);
+    sensor_connect(&scaled, r.e.logicd_sock, SM_SRC_SCALED);
+    ready(&pird);
+    ready(&scaled);
+    nap_ms(100);
+
+    kill(r.logd.pid, SIGSTOP);
+    for (int i = 0; i < SLOW; i++) { /* fills the unacked ring, then the pending queue */
+        take(&scaled, 200 + i);
+        nap_ms(170);
+    }
+    for (int i = 0; i < BURST; i++)
+        take(&scaled, 300 + i);
+    sensor_close(&scaled);
+
+    double cpu0 = cpu_seconds(r.logicd.pid);
+    nap_ms(2000);
+    double cpu1 = cpu_seconds(r.logicd.pid);
+    CHECK(proc_alive(&r.logicd));
+    CHECK(cpu0 >= 0 && cpu1 >= 0 && cpu1 - cpu0 < 0.5); /* parked, not polling a hangup */
+    kill(r.logd.pid, SIGCONT);
+
+    CHECK(wait_decisions(&r.e, SLOW + BURST, 30000));
+    nap_ms(400);
+    CHECK(count_decisions(&r.e) == SLOW + BURST); /* one verdict per take, exactly once */
+    sensor_close(&pird);
+    proc_term(&r.logicd, 0);
+    proc_term(&r.logd, 0);
+    CHECK(sanitizer_reports(&r.e) == 0);
+    if (failures == r.before) {
+        tmpdir_remove(r.e.dir);
+        puts("  ok: logd frozen + sensor backlog and hangup: bounded, no spin, all delivered");
+    } else {
+        printf("  FAILED: logd frozen + sensor hangup (kept %s)\n", r.e.dir);
+    }
+}
+
 /* Shutdown with a decision logd never acknowledged must not look like a clean exit. */
 static void scenario_shutdown_with_unacked(void)
 {
@@ -437,6 +505,7 @@ int main(int argc, char **argv)
     scenario_logicd_killed();
     scenario_garbage_and_stale();
     scenario_logd_frozen();
+    scenario_logd_frozen_sensor_hangup();
     scenario_shutdown_with_unacked();
     scenario_supervisor_gone();
 
