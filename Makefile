@@ -206,3 +206,67 @@ help:
 
 clean:
 	rm -rf build
+
+# ---- sensors: pird and scaled ---------------------------------------------------
+#
+# The daemons need libgpiod: v1 (Raspberry Pi OS Bookworm) or v2 (Trixie), picked
+# by pkg-config. Without libgpiod-dev they are skipped; their logic tests still
+# run in test / asan / memcheck, and sensor-test checks their side of the logicd
+# protocol (Linux only).
+
+PKG_CONFIG    ?= pkg-config
+GPIOD_VERSION := $(shell $(PKG_CONFIG) --modversion libgpiod 2>/dev/null)
+GPIOD_MAJOR   := $(firstword $(subst ., ,$(GPIOD_VERSION)))
+GPIO_SRC      := $(if $(filter 1,$(GPIOD_MAJOR)),src/drv/gpio_line_v1.c,$(if $(filter 2,$(GPIOD_MAJOR)),src/drv/gpio_line_v2.c))
+GPIOD_LIBS    := $(if $(GPIO_SRC),$(shell $(PKG_CONFIG) --cflags --libs libgpiod))
+
+SENSOR_SRC := src/sensors/sensord_common.c src/common/daemon.c src/ipc/msg.c src/log/logrec.c
+PIRD_SRC   := $(SENSOR_SRC) src/sensors/pird.c src/sensors/pir_logic.c $(GPIO_SRC)
+SCALED_SRC := $(SENSOR_SRC) src/sensors/scaled.c src/sensors/scale_logic.c \
+              src/sensors/state_file.c src/drv/hx711.c $(GPIO_SRC)
+
+SRC_pir_logic   := src/sensors/pir_logic.c
+SRC_scale_logic := src/sensors/scale_logic.c
+SRC_state_file  := src/sensors/state_file.c
+TESTS         += pir_logic scale_logic state_file
+CHECK_TARGETS += sensor-test sensor-asan
+
+.PHONY: sensors sensor-test sensor-asan gpiod-check
+
+ifeq ($(shell uname -s),Linux)
+all: sensors
+endif
+
+ifneq ($(GPIO_SRC),)
+sensors: build/pird build/scaled
+else
+sensors:
+	@echo "pird/scaled skipped: libgpiod-dev not found by pkg-config"
+endif
+
+# Building a daemon directly without libgpiod fails here, not with a linker error.
+gpiod-check:
+ifeq ($(GPIO_SRC),)
+	@echo "pird/scaled need libgpiod-dev and pkg-config: sudo apt install libgpiod-dev pkg-config" >&2
+	@false
+endif
+
+build/pird: $(PIRD_SRC) $(HDRS) | gpiod-check
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(PIRD_SRC) -o $@ $(GPIOD_LIBS)
+
+build/scaled: $(SCALED_SRC) $(HDRS) | gpiod-check
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALED_SRC) -o $@ $(GPIOD_LIBS)
+
+SENSORD_TEST_SRC := $(SENSOR_SRC) tests/test_sensord.c
+
+sensor-test:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SENSORD_TEST_SRC) -o build/test_sensord
+	./build/test_sensord
+
+sensor-asan:
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(SENSORD_TEST_SRC) -o build/test_sensord_asan
+	./build/test_sensord_asan
