@@ -244,6 +244,55 @@ static void test_kill_nine_loses_no_decision(void)
     tmpdir_remove(e.dir);
 }
 
+/*
+ * A fresh client (logicd just restarted) queues decisions before logd answers its
+ * first HELLO. logd already holds higher seqs from the previous client, so the
+ * queued decisions must be renumbered after them, not discarded as acknowledged.
+ */
+static void test_decisions_queued_before_first_connect_survive(void)
+{
+    env e;
+    env_make(&e);
+    pid_t pid = spawn_logd(&e, -1, -1, NULL);
+    logclient a;
+    CHECK(logclient_init(&a, e.sock) == 0);
+    CHECK(pump_until(&a, is_ready, 5000));
+    for (int i = 0; i < 5; i++)
+        CHECK(logclient_send_decision(&a, now_ms(), LOG_T_PAID, 100u + (uint64_t)i, i, 0) == 0);
+    CHECK(pump_until(&a, all_acked, 5000));
+    CHECK(a.last_durable == 5);
+    logclient_close(&a);
+    kill(pid, SIGTERM);
+    CHECK(exited_with(wait_exit(pid, 5000), 0));
+
+    logclient b;
+    CHECK(logclient_init(&b, e.sock) == 0);
+    for (int i = 0; i < 3; i++) /* logd is down: queued as seq 1..3 */
+        CHECK(logclient_send_decision(&b, now_ms(), LOG_T_UNPAID, 200u + (uint64_t)i,
+                                      1000 + i, 0) == 0);
+    pid = spawn_logd(&e, -1, -1, NULL);
+    CHECK(pump_until(&b, all_acked, 5000));
+    CHECK(b.last_durable == 8 && b.next_seq == 9);
+    kill(pid, SIGTERM);
+    CHECK(exited_with(wait_exit(pid, 5000), 0));
+
+    size_t n;
+    log_record *r = read_log(&e, &n);
+    CHECK(count_type(r, n, LOG_T_PAID) == 5);
+    CHECK(count_type(r, n, LOG_T_UNPAID) == 3);
+    for (int i = 0; i < 3; i++) {
+        size_t hits = 0;
+        for (size_t k = 0; k < n; k++)
+            hits += r[k].type == LOG_T_UNPAID && r[k].seq == 6u + (uint32_t)i &&
+                    r[k].value == 1000 + i && r[k].mono_ns == 200u + (uint64_t)i;
+        CHECK(hits == 1);
+    }
+    CHECK(count_type(r, n, LOG_T_GAP) == 0);
+    free(r);
+    logclient_close(&b);
+    tmpdir_remove(e.dir);
+}
+
 static void test_new_connection_replaces_the_old_one(void)
 {
     env e;
@@ -439,6 +488,7 @@ int main(int argc, char **argv)
     test_usage_error_exits_3();
     test_basic_session_and_clean_shutdown();
     test_kill_nine_loses_no_decision();
+    test_decisions_queued_before_first_connect_survive();
     test_new_connection_replaces_the_old_one();
     test_garbage_datagrams_do_not_hurt_logd();
     test_no_fd_leak_across_reconnects();

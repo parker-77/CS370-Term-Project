@@ -124,9 +124,18 @@ static void on_hello_ack(logclient *c, const log_record *r, uint64_t now_ms)
 {
     c->boot_id = r->boot_id;
     c->last_durable = r->seq;
-    if (c->next_seq <= r->seq)
+    if (c->next_seq <= r->seq) {
+        /* logd holds seqs we never issued (a previous logicd's), so it has none
+         * of ours: anything at or below its seq would have been a duplicate.
+         * Renumber the queue after logd's instead of treating it as acked. */
         c->next_seq = r->seq + 1;
-    drop_acked(c, r->seq);
+        for (int i = 0; i < c->n_unacked; i++) {
+            c->unacked[i].seq = c->next_seq++;
+            log_rec_seal(&c->unacked[i]);
+        }
+    } else {
+        drop_acked(c, r->seq);
+    }
     for (int i = 0; i < c->n_unacked; i++) {
         if (send_rec(c, &c->unacked[i]) != 0) {
             disconnect(c, now_ms);

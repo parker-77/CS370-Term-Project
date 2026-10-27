@@ -14,7 +14,10 @@
  *
  * State machine: DISCONNECTED -> CONNECTING (HELLO sent) -> READY (HELLO_ACK).
  * On HELLO_ACK the client resumes numbering after logd's last durable seq and
- * resends its unacknowledged decisions, in order, before anything new.
+ * resends its unacknowledged decisions, in order, before anything new. If logd
+ * is already past every seq this client has issued (a fresh logicd queued
+ * decisions before its first HELLO_ACK), the queued decisions are renumbered
+ * after logd's seq rather than counted as acknowledged.
  */
 
 typedef enum {
