@@ -23,7 +23,11 @@
 /* 1 if the PIR output is low while it sees motion (HC-SR501/AM312 are active high). */
 #define PINS_PIR_ACTIVE_LOW 0
 
-/* HX711 under the produce shelf. TODO(Jordan): placeholders until wired. */
+/*
+ * HX711 under the produce shelf: VCC = 3.3 V (pin 1), GND = pin 6,
+ * DT/DOUT = GPIO5 (pin 29), SCK/PD_SCK = GPIO6 (pin 31). Powered from 3.3 V so
+ * DOUT never drives the Pi's 3.3 V-only GPIO above 3.3 V.
+ */
 #define PINS_HX711_DOUT     5u
 #define PINS_HX711_SCK      6u
 
