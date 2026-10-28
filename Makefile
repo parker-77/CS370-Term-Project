@@ -203,6 +203,7 @@ help:
 	@echo "         make [ipc|logicd|child|supervisor]-[test|asan]  (Linux only)"
 	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
 	@echo "         make docker-image                               build the test image once"
+	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
 
 clean:
 	rm -rf build
@@ -270,3 +271,24 @@ sensor-asan:
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SAN) $(SENSORD_TEST_SRC) -o build/test_sensord_asan
 	./build/test_sensord_asan
+
+# ---- install (Linux, on the Pi) -------------------------------------------------
+#
+# sudo make install, then: sudo systemctl enable --now bouquetd
+# Installs the daemons into $(BINDIR) and the unit into $(UNITDIR). DESTDIR stages
+# the whole tree elsewhere (no systemctl call then).
+
+PREFIX  ?= /usr/local
+BINDIR  ?= $(PREFIX)/bin
+UNITDIR ?= /etc/systemd/system
+DAEMONS := build/bouquetd build/logd build/logicd build/pird build/scaled
+
+.PHONY: install
+
+install: $(DAEMONS) deploy/bouquetd.service
+	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
+	install -m 0755 $(DAEMONS) "$(DESTDIR)$(BINDIR)/"
+	sed 's|@BINDIR@|$(BINDIR)|g' deploy/bouquetd.service > build/bouquetd.service
+	install -m 0644 build/bouquetd.service "$(DESTDIR)$(UNITDIR)/bouquetd.service"
+	@if [ -z "$(DESTDIR)" ] && command -v systemctl >/dev/null; then systemctl daemon-reload; fi
+	@echo "installed; start with: sudo systemctl enable --now bouquetd"
