@@ -25,3 +25,6 @@ dist/
 
 # Artifacts
 .DS_Store
+
+# Claude Code session transcripts (submitted in the milestone zip, not committed)
+transcripts/
