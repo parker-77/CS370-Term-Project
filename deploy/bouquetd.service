@@ -1,0 +1,21 @@
+# Installed by `make install` with @BINDIR@ filled in. See Design.md (Supervisor).
+[Unit]
+Description=Bouquet box supervisor (bouquetd)
+# Don't let logd write into the bare mountpoint on / if the data fs isn't mounted.
+RequiresMountsFor=/var/lib/bouquet
+# Never give up restarting; bouquetd's own storm limit handles crashing children.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+# alarmd is not built yet; drop --only once it is.
+ExecStart=@BINDIR@/bouquetd --bindir @BINDIR@ --only logd,logicd,scaled,pird
+Restart=always
+RestartSec=2
+WatchdogSec=30
+# > SUP_STOP_TIMEOUT_MS (8 s) + KILL_REAP_MS (5 s); then systemd kills the whole cgroup.
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
