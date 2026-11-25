@@ -1,0 +1,51 @@
+# The read-only LAN status page. Installed by `sudo make install-ui` with
+# @UI_LIBDIR@ filled in. See ui/bouquet_web.py and Design.md (failure row 21).
+#
+# Deliberately not supervised by bouquetd and not ordered against it: it must
+# keep reporting when the core is down, and the core runs the same without it.
+# It never writes, never connects to the core's sockets, and its only network
+# activity is this one listening TCP port, served to the LAN only.
+[Unit]
+Description=Bouquet box LAN status page (read-only)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I @UI_LIBDIR@/bouquet_web.py --port 8370
+Restart=always
+RestartSec=5
+
+# A throwaway uid that reads the event log through group "bouquet" (make install-ui
+# makes /var/lib/bouquet setgid bouquet, so logd's 0640 files are group-readable).
+DynamicUser=yes
+SupplementaryGroups=bouquet
+
+# Handout 10.3: the kernel drops traffic to or from anything but the LAN. The
+# app checks the same list (--allow); keep the two in sync if the LAN uses
+# public addresses.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+# It must never slow the core: lowest CPU and I/O priority, bounded CPU and memory.
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=64M
+TasksMax=16
+
+# Read-only sandbox, no privileges.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
