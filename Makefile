@@ -314,3 +314,51 @@ soakcheck:
 	@echo "make soakcheck runs on the Pi (Linux, live sensors)"
 	@false
 endif
+
+# ---- interface: bouquetctl and the LAN status page (ui/, Python 3 stdlib) -------
+#
+# Read-only, outside the supervisor (Design.md, failure row 21), no graded
+# mechanism. ui-test runs wherever python3 does; ui-crosscheck also needs cc: it
+# writes a log with the real logd code and makes the Python reader read it back.
+# asan and memcheck do not apply to the Python code.
+
+PYTHON    ?= python3
+UI_LIBDIR ?= $(PREFIX)/lib/bouquet-ui
+DATADIR   ?= /var/lib/bouquet
+
+.PHONY: ui-test ui-crosscheck install-ui
+
+test: ui-test ui-crosscheck
+
+ui-test:
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s ui/tests -t ui
+
+ui-crosscheck:
+	@mkdir -p build
+	rm -rf build/ui-xcheck
+	$(CC) $(CPPFLAGS) $(CFLAGS) src/log/logrec.c src/log/logstore.c src/log/logboot.c tests/gen_ui_fixture.c -o build/gen_ui_fixture
+	./build/gen_ui_fixture build/ui-xcheck
+	BOUQUET_XCHECK_DIR=build/ui-xcheck PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s ui/tests -t ui -p test_crosscheck.py -v
+
+# sudo make install-ui, then: sudo systemctl enable --now bouquet-ui
+# Also creates group "bouquet" and makes $(DATADIR) setgid bouquet, so the page
+# (a DynamicUser in that group) can read logd's 0640 files. Add yourself to the
+# group (sudo usermod -aG bouquet $$USER) to run bouquetctl without sudo.
+install-ui: deploy/bouquet-ui.service
+	install -d "$(DESTDIR)$(UI_LIBDIR)/bouquetui" "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
+	install -m 0644 ui/bouquetui/*.py "$(DESTDIR)$(UI_LIBDIR)/bouquetui/"
+	install -m 0755 ui/bouquetctl.py ui/bouquet_web.py "$(DESTDIR)$(UI_LIBDIR)/"
+	ln -sf "$(UI_LIBDIR)/bouquetctl.py" "$(DESTDIR)$(BINDIR)/bouquetctl"
+	@mkdir -p build
+	sed 's|@UI_LIBDIR@|$(UI_LIBDIR)|g' deploy/bouquet-ui.service > build/bouquet-ui.service
+	install -m 0644 build/bouquet-ui.service "$(DESTDIR)$(UNITDIR)/bouquet-ui.service"
+	@if [ -z "$(DESTDIR)" ]; then \
+		getent group bouquet >/dev/null || groupadd --system bouquet; \
+		if [ -d "$(DATADIR)" ]; then \
+			chgrp bouquet "$(DATADIR)" && chmod g+rxs "$(DATADIR)" && \
+			find "$(DATADIR)" -maxdepth 1 -type f \( -name 'seg-*.log' -o -name boot.state \) \
+				-exec chgrp bouquet {} + -exec chmod g+r {} + ; \
+		else echo "$(DATADIR) does not exist yet: run make install-ui again once it does"; fi; \
+		if command -v systemctl >/dev/null; then systemctl daemon-reload; fi; \
+	fi
+	@echo "installed; start with: sudo systemctl enable --now bouquet-ui (http://<pi>:8370/)"
