@@ -45,8 +45,12 @@ class Box:
                                    wall_s=1_700_000_000 + int(t_s)))
         return self
 
-    def snap(self, **kw):
+    def write(self):
         fakes.write_segment(self.dir, 1, self.records)
+        return self
+
+    def snap(self, **kw):
+        self.write()
         kw.setdefault("live_dir", self.dir)
         return model.build(self.dir, "bouquetd.service", self.machine, **kw)
 
