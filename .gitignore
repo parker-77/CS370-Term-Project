@@ -25,6 +25,3 @@ dist/
 
 # Artifacts
 .DS_Store
-
-# Python bytecode (ui/)
-__pycache__/

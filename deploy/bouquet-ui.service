@@ -1,5 +1,5 @@
 # The read-only LAN status page. Installed by `sudo make install-ui` with
-# @UI_LIBDIR@ filled in. See ui/bouquet_web.py and Design.md (failure row 21).
+# @BINDIR@ filled in. See ui/bouquet_web.c and Design.md (failure row 21).
 #
 # Deliberately not supervised by bouquetd and not ordered against it: it must
 # keep reporting when the core is down, and the core runs the same without it.
@@ -10,7 +10,7 @@ Description=Bouquet box LAN status page (read-only)
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 -I @UI_LIBDIR@/bouquet_web.py --port 8370
+ExecStart=@BINDIR@/bouquet_web --port 8370
 Restart=always
 RestartSec=5
 

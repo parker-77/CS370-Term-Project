@@ -89,7 +89,7 @@ build/bouquetd: $(BOUQUETD_SRC) $(HDRS)
 # Tests are rebuilt every time so a changed CPPFLAGS is honored.
 # $(1) = test name  $(2) = binary suffix  $(3) = extra flags
 define run_test
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
+	$(CC) $(CPPFLAGS) $(FLAGS_$(1)) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
 	./build/test_$(1)$(2)
 
 endef
@@ -106,7 +106,7 @@ asan:
 # FUZZ_ITERS is small because valgrind is slow.
 memcheck:
 	@mkdir -p build
-	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
+	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(FLAGS_$(t)) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
 		FUZZ_ITERS=60 valgrind -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=all ./build/test_$(t)_vg && ) true
 
 # One-time (needs network): the test image with libsystemd-dev and valgrind.
@@ -315,42 +315,50 @@ soakcheck:
 	@false
 endif
 
-# ---- interface: bouquetctl and the LAN status page (ui/, Python 3 stdlib) -------
+# ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #
 # Read-only, outside the supervisor (Design.md, failure row 21), no graded
-# mechanism. ui-test runs wherever python3 does; ui-crosscheck also needs cc: it
-# writes a log with the real logd code and makes the Python reader read it back.
-# asan and memcheck do not apply to the Python code.
+# mechanism. ui/bouquet_web.c is the product's only networking code; the
+# ui_boundary test checks that. The ui tests run in test / asan / memcheck.
 
-PYTHON    ?= python3
-UI_LIBDIR ?= $(PREFIX)/lib/bouquet-ui
-DATADIR   ?= /var/lib/bouquet
+DATADIR ?= /var/lib/bouquet
+UI_SRC  := src/log/logrec.c ui/uilog.c ui/uisys.c ui/uimodel.c ui/uitext.c ui/uijson.c ui/uihtml.c
+UI_HDRS := $(wildcard ui/*.h)
 
-.PHONY: ui-test ui-crosscheck install-ui
+SRC_ui_log      := src/log/logrec.c src/log/logstore.c src/log/logboot.c ui/uilog.c
+SRC_ui_sys      := src/log/logrec.c ui/uilog.c ui/uisys.c
+SRC_ui_model    := src/log/logrec.c ui/uilog.c ui/uisys.c ui/uimodel.c
+SRC_ui_cli      := $(UI_SRC) ui/bouquetctl.c
+SRC_ui_web      := $(UI_SRC) ui/bouquet_web.c
+SRC_ui_boundary :=
+FLAGS_ui_cli    := -DUI_NO_MAIN
+FLAGS_ui_web    := -DUI_NO_MAIN
+TESTS           += ui_log ui_sys ui_model ui_cli ui_web ui_boundary
 
-test: ui-test ui-crosscheck
+.PHONY: ui install-ui
 
-ui-test:
-	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s ui/tests -t ui
+ifeq ($(shell uname -s),Linux)
+all: ui
+endif
 
-ui-crosscheck:
+ui: build/bouquetctl build/bouquet_web
+
+build/bouquetctl: $(UI_SRC) ui/bouquetctl.c $(HDRS) $(UI_HDRS)
 	@mkdir -p build
-	rm -rf build/ui-xcheck
-	$(CC) $(CPPFLAGS) $(CFLAGS) src/log/logrec.c src/log/logstore.c src/log/logboot.c tests/gen_ui_fixture.c -o build/gen_ui_fixture
-	./build/gen_ui_fixture build/ui-xcheck
-	BOUQUET_XCHECK_DIR=build/ui-xcheck PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s ui/tests -t ui -p test_crosscheck.py -v
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(UI_SRC) ui/bouquetctl.c -o $@
+
+build/bouquet_web: $(UI_SRC) ui/bouquet_web.c $(HDRS) $(UI_HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(UI_SRC) ui/bouquet_web.c -o $@
 
 # sudo make install-ui, then: sudo systemctl enable --now bouquet-ui
 # Also creates group "bouquet" and makes $(DATADIR) setgid bouquet, so the page
 # (a DynamicUser in that group) can read logd's 0640 files. Add yourself to the
 # group (sudo usermod -aG bouquet $$USER) to run bouquetctl without sudo.
-install-ui: deploy/bouquet-ui.service
-	install -d "$(DESTDIR)$(UI_LIBDIR)/bouquetui" "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
-	install -m 0644 ui/bouquetui/*.py "$(DESTDIR)$(UI_LIBDIR)/bouquetui/"
-	install -m 0755 ui/bouquetctl.py ui/bouquet_web.py "$(DESTDIR)$(UI_LIBDIR)/"
-	ln -sf "$(UI_LIBDIR)/bouquetctl.py" "$(DESTDIR)$(BINDIR)/bouquetctl"
-	@mkdir -p build
-	sed 's|@UI_LIBDIR@|$(UI_LIBDIR)|g' deploy/bouquet-ui.service > build/bouquet-ui.service
+install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
+	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
+	install -m 0755 build/bouquetctl build/bouquet_web "$(DESTDIR)$(BINDIR)/"
+	sed 's|@BINDIR@|$(BINDIR)|g' deploy/bouquet-ui.service > build/bouquet-ui.service
 	install -m 0644 build/bouquet-ui.service "$(DESTDIR)$(UNITDIR)/bouquet-ui.service"
 	@if [ -z "$(DESTDIR)" ]; then \
 		getent group bouquet >/dev/null || groupadd --system bouquet; \
