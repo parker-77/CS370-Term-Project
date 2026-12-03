@@ -204,6 +204,7 @@ help:
 	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
 	@echo "         make docker-image                               build the test image once"
 	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
+	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
 
 clean:
 	rm -rf build
@@ -292,3 +293,24 @@ install: $(DAEMONS) deploy/bouquetd.service
 	install -m 0644 build/bouquetd.service "$(DESTDIR)$(UNITDIR)/bouquetd.service"
 	@if [ -z "$(DESTDIR)" ] && command -v systemctl >/dev/null; then systemctl daemon-reload; fi
 	@echo "installed; start with: sudo systemctl enable --now bouquetd"
+
+# ---- soak (on the Pi, live sensors) ---------------------------------------------
+#
+# make soakcheck [SOAK_SECS=3600]: runs bouquetd with every daemon for SOAK_SECS,
+# kill -9s scaled at 1/3 and pird at 2/3, samples RSS/fds every 60 s, then checks
+# the log for detection, restart and recovery. Evidence goes to build/soak/<time>/.
+# Stop the production service first: sudo systemctl stop bouquetd.
+# Not part of `check`: it needs the hardware and takes an hour.
+
+SOAK_SECS ?= 3600
+
+.PHONY: soakcheck
+
+ifeq ($(shell uname -s),Linux)
+soakcheck: build/bouquetd build/logd build/logicd build/pird build/scaled
+	SOAK_SECS=$(SOAK_SECS) bash tools/soakcheck.sh "$(CURDIR)/build"
+else
+soakcheck:
+	@echo "make soakcheck runs on the Pi (Linux, live sensors)"
+	@false
+endif
