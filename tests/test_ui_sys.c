@@ -124,6 +124,72 @@ static void test_asks_only_for_the_properties_it_reads(void)
     fk_rmtree(d);
 }
 
+static char *slurp_text(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    char *buf = calloc(4096, 1);
+
+    if (f && buf)
+        (void)!fread(buf, 1, 4095, f);
+    if (f)
+        fclose(f);
+    return buf;
+}
+
+static void test_control_runs_systemctl_action_unit_without_prompting(void)
+{
+    char d[64], path[128], args_path[160], err[256] = "";
+    char *args;
+
+    fk_tmpdir(d);
+    snprintf(path, sizeof path, "%s/systemctl", d);
+    fake_systemctl(path, "for a in \"$@\"; do printf '%s\\n' \"$a\"; done > \"$0.args\"\n"
+                         "printf 'LC_ALL=%s\\n' \"$LC_ALL\" >> \"$0.args\"\n");
+    snprintf(args_path, sizeof args_path, "%s.args", path);
+
+    CHECK(ui_systemctl_control(path, "restart", "bouquetd.service", err, sizeof err) == 0);
+    args = slurp_text(args_path);
+    CHECK(args && strcmp(args, "restart\n--no-ask-password\nbouquetd.service\nLC_ALL=C\n") == 0);
+    free(args);
+    fk_rmtree(d);
+}
+
+static void test_control_failure_and_missing_systemctl_are_errors(void)
+{
+    char d[64], fails[128], err[256] = "";
+
+    fk_tmpdir(d);
+    snprintf(fails, sizeof fails, "%s/fails", d);
+    fake_systemctl(fails, "echo 'Failed to start bouquetd.service: Access denied' >&2\nexit 4\n");
+    CHECK(ui_systemctl_control(fails, "start", "bouquetd.service", err, sizeof err) != 0);
+    CHECK(contains(err, "systemctl start failed: Failed to start bouquetd.service: Access denied"));
+
+    err[0] = '\0';
+    CHECK(ui_systemctl_control("build/no-such-dir/systemctl", "stop", "bouquetd.service", err, sizeof err) != 0);
+    CHECK(contains(err, "systemctl not found"));
+    fk_rmtree(d);
+}
+
+static void test_control_refuses_other_actions_without_running_anything(void)
+{
+    static const char *const bad[] = { "enable", "disable", "mask", "kill", "show", "", "start;reboot" };
+    char d[64], path[128], ran[160], err[256];
+
+    fk_tmpdir(d);
+    snprintf(path, sizeof path, "%s/systemctl", d);
+    snprintf(ran, sizeof ran, "%s.ran", path);
+    fake_systemctl(path, "touch \"$0.ran\"\n");
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        err[0] = '\0';
+        CHECK(!ui_control_action_valid(bad[i]));
+        CHECK(ui_systemctl_control(path, bad[i], "bouquetd.service", err, sizeof err) != 0);
+        CHECK(contains(err, "refusing"));
+    }
+    CHECK(access(ran, F_OK) != 0);
+    CHECK(ui_control_action_valid("start") && ui_control_action_valid("stop") && ui_control_action_valid("restart"));
+    fk_rmtree(d);
+}
+
 static void test_real_systemctl_never_crashes(void)
 {
     char err[256] = "";
@@ -263,6 +329,9 @@ int main(void)
     RUN(test_missing_systemctl_is_a_source_error);
     RUN(test_timeout_and_failure_are_source_errors);
     RUN(test_asks_only_for_the_properties_it_reads);
+    RUN(test_control_runs_systemctl_action_unit_without_prompting);
+    RUN(test_control_failure_and_missing_systemctl_are_errors);
+    RUN(test_control_refuses_other_actions_without_running_anything);
     RUN(test_real_systemctl_never_crashes);
     RUN(test_bouquetd_format);
     RUN(test_no_children_and_junk);

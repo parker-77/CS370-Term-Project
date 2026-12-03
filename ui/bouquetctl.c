@@ -1,8 +1,10 @@
 /*
- * bouquetctl: read-only queries over the bouquet box's own state.
+ * bouquetctl: queries over the bouquet box's own state, and start/stop/restart.
  *
- * Run on the Pi (installed by `sudo make install-ui`). It reads what the core
- * already writes and never changes anything; no networking here.
+ * Run on the Pi (installed by `sudo make install-ui`). status, events and
+ * health read what the core already writes and never change anything; start,
+ * stop and restart only ask systemd (systemctl) to start or stop the units, and
+ * need root. No networking here.
  */
 #include "bouquetctl.h"
 
@@ -11,14 +13,19 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "../src/log/logrec.h"
 #include "uiview.h"
 
-static const char USAGE[] = "usage: bouquetctl [-h] {status,events,health} [options]\n";
+static const char USAGE[] =
+    "usage: bouquetctl [-h] {status,events,health} [options]\n"
+    "       bouquetctl {start,stop,restart} [core|ui|all] [--unit UNIT] [--ui-unit UNIT]\n";
+
+#define UI_UNIT_DEFAULT "bouquet-ui.service"
 
 static const char HELP[] =
-    "Read-only queries over the bouquet box's state.\n"
+    "Queries over the bouquet box's state (read-only), and start/stop/restart.\n"
     "\n"
     "options (after the verb):\n"
     "  --data-dir DIR       logd's directory (default " UI_LIVE_DATA_DIR ")\n"
@@ -29,6 +36,8 @@ static const char HELP[] =
     "  -n, --count N        newest N matching records (default 20)\n"
     "  --type T1,T2         only these record types, comma separated\n"
     "  --alerts             only alerts: UNPAID,UNKNOWN,SENSOR_FAULT,GAP,RECOVERY\n"
+    "  start, stop, restart only (they take just --unit and this):\n"
+    "  --ui-unit UNIT       systemd unit of the LAN page (default " UI_UNIT_DEFAULT ")\n"
     "\n"
     "verbs:\n"
     "  status   one screen: core (bouquetd.service as systemd sees it), each daemon as\n"
@@ -40,6 +49,12 @@ static const char HELP[] =
     "           GAP, RECOVERY); AGE with \"~\" is from the wall clock (other boot)\n"
     "  health   heartbeat numbers: pid, uptime, RSS, fds, CPU per process; systemd\n"
     "           restarts; log size, damage, gaps; disk use; event counts this boot\n"
+    "  start    start the core (bouquetd.service: bouquetd, which starts logd,\n"
+    "           logicd, scaled and pird), then the LAN page (bouquet-ui.service)\n"
+    "  stop     stop the LAN page, then the core\n"
+    "  restart  restart the core, then the LAN page\n"
+    "           start/stop/restart take one optional target: core, ui or all\n"
+    "           (default all). They ask systemd and need root: sudo bouquetctl start\n"
     "\n"
     "sensor states (first match wins): UNKNOWN if the core is down or logicd is not\n"
     "up; FAULT if logicd's newest record about the sensor this boot is a fault; DOWN\n"
@@ -52,14 +67,19 @@ static const char HELP[] =
     "  1  status: degraded or unknown (core starting, a daemon or sensor not OK)\n"
     "  2  status: core down (bouquetd.service not active)\n"
     "  3  bad usage (the daemons use 3 too)\n"
-    "  4  the event log could not be read (events, health)\n";
+    "  4  the event log could not be read (events, health)\n"
+    "  5  start/stop/restart: systemd refused or failed (the message names the unit)\n";
 
-typedef enum { V_STATUS, V_EVENTS, V_HEALTH } verb;
+typedef enum { V_STATUS, V_EVENTS, V_HEALTH, V_START, V_STOP, V_RESTART } verb;
+typedef enum { T_ALL, T_CORE, T_UI } target;
 
 typedef struct {
     verb        v;
+    target      t;
+    bool        have_target;
     const char *data_dir;
     const char *unit;
+    const char *ui_unit;
     size_t      max_records;
     bool        json;
     size_t      count;
@@ -158,6 +178,7 @@ static int parse(int argc, char **argv, args *a, FILE *out, FILE *err)
     memset(a, 0, sizeof *a);
     a->data_dir = UI_LIVE_DATA_DIR;
     a->unit = "bouquetd.service";
+    a->ui_unit = UI_UNIT_DEFAULT;
     a->max_records = UI_DEFAULT_MAX_RECORDS;
     a->count = 20;
     if (argc < 2)
@@ -175,18 +196,44 @@ static int parse(int argc, char **argv, args *a, FILE *out, FILE *err)
         a->v = V_EVENTS;
     else if (strcmp(verb_name, "health") == 0)
         a->v = V_HEALTH;
+    else if (strcmp(verb_name, "start") == 0)
+        a->v = V_START;
+    else if (strcmp(verb_name, "stop") == 0)
+        a->v = V_STOP;
+    else if (strcmp(verb_name, "restart") == 0)
+        a->v = V_RESTART;
     else
         return usage_error(err, "argument verb: invalid choice: '%s' (choose from %s)", verb_name,
-                           "'status', 'events', 'health'");
+                           "'status', 'events', 'health', 'start', 'stop', 'restart'");
 
     for (int i = 2; i < argc; i++) {
         const char *arg = argv[i], *v, *why;
+        bool control = a->v == V_START || a->v == V_STOP || a->v == V_RESTART;
         char bad[128];
 
         if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
             fprintf(out, "usage: bouquetctl %s [options]\n\n", verb_name);
             fputs(HELP, out);
             return BQCTL_EXIT_OK;
+        } else if (control && arg[0] != '-') {
+            if (a->have_target)
+                return usage_error(err, "unrecognized arguments: %s%s", arg, "");
+            if (strcmp(arg, "all") == 0)
+                a->t = T_ALL;
+            else if (strcmp(arg, "core") == 0)
+                a->t = T_CORE;
+            else if (strcmp(arg, "ui") == 0)
+                a->t = T_UI;
+            else
+                return usage_error(err, "argument target: invalid choice: '%s' (choose from %s)", arg,
+                                   "'core', 'ui', 'all'");
+            a->have_target = true;
+        } else if (control && is_opt(arg, "--ui-unit")) {
+            if (!(v = opt_value(argc, argv, &i, "--ui-unit")))
+                return usage_error(err, "argument %s: %s", "--ui-unit", "expected one argument");
+            a->ui_unit = v;
+        } else if (control && !is_opt(arg, "--unit")) {
+            return usage_error(err, "unrecognized arguments: %s%s", arg, "");
         } else if (strcmp(arg, "--json") == 0) {
             a->json = true;
         } else if (a->v == V_EVENTS && strcmp(arg, "--alerts") == 0) {
@@ -236,6 +283,54 @@ static int status_exit(const char *overall)
     return BQCTL_EXIT_DEGRADED; /* DEGRADED, UNKNOWN */
 }
 
+/*
+ * start/stop/restart: the core first on start and restart (so the page has
+ * something to show), the page first on stop. Every unit is tried even if one
+ * fails; exit 5 if any failed.
+ */
+static int control(const args *a, ui_machine *m, FILE *out, FILE *err)
+{
+    static const char *const ACTION[] = { [V_START] = "start", [V_STOP] = "stop", [V_RESTART] = "restart" };
+    static const char *const DONE[] = { [V_START] = "started", [V_STOP] = "stopped", [V_RESTART] = "restarted" };
+    const char *units[2];
+    bool core = a->t != T_UI, ui = a->t != T_CORE;
+    int n = 0, rc = BQCTL_EXIT_OK;
+
+    if (a->v == V_STOP) {
+        if (ui)
+            units[n++] = a->ui_unit;
+        if (core)
+            units[n++] = a->unit;
+    } else {
+        if (core)
+            units[n++] = a->unit;
+        if (ui)
+            units[n++] = a->ui_unit;
+    }
+    for (int i = 0; i < n; i++) {
+        if (units[i][0] == '\0' || units[i][0] == '-')
+            return usage_error(err, "not a unit name: '%s'%s", units[i], "");
+    }
+    for (int i = 0; i < n; i++) {
+        char e[UI_ERR_MAX];
+        e[0] = '\0';
+        if (m->systemd_control(m, ACTION[a->v], units[i], e, sizeof e) != 0) {
+            fprintf(err, "bouquetctl: %s %s: %s\n", ACTION[a->v], units[i], e[0] ? e : "failed");
+            rc = BQCTL_EXIT_CONTROL;
+        } else {
+            fprintf(out, "%s %s\n", DONE[a->v], units[i]);
+        }
+    }
+    if (rc != BQCTL_EXIT_OK && geteuid() != 0)
+        fprintf(err, "bouquetctl: start, stop and restart need root: sudo bouquetctl %s\n", ACTION[a->v]);
+    if (fflush(out) != 0 || ferror(out)) {
+        fprintf(err, "bouquetctl: cannot write the output: %s\n", strerror(errno));
+        if (rc == BQCTL_EXIT_OK)
+            rc = BQCTL_EXIT_DEGRADED;
+    }
+    return rc;
+}
+
 int bouquetctl_main(int argc, char **argv, ui_machine *m, FILE *out, FILE *err)
 {
     ui_machine real;
@@ -250,6 +345,8 @@ int bouquetctl_main(int argc, char **argv, ui_machine *m, FILE *out, FILE *err)
         ui_machine_real(&real);
         m = &real;
     }
+    if (a.v == V_START || a.v == V_STOP || a.v == V_RESTART)
+        return control(&a, m, out, err);
     snap = malloc(sizeof *snap);
     if (!snap || ui_snapshot_build(snap, a.data_dir, a.unit, m, a.max_records, UI_LIVE_DATA_DIR) != 0) {
         free(snap);

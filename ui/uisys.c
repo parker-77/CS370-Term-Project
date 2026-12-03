@@ -118,25 +118,23 @@ static void strip(char *s)
     memmove(s, s + i, n - i + 1);
 }
 
-int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, char *err, size_t errlen)
+/*
+ * Runs argv (argv[0] is systemctl, argv[1] the systemctl verb) with LC_ALL=C,
+ * stdin /dev/null, at most timeout_ms; its stdout goes into obuf. Returns 0, or
+ * -1 with err saying why (not found, timed out, failed with its stderr).
+ */
+static int run_systemctl(char *const argv[], int timeout_ms, char *obuf, size_t ocap, char *err, size_t errlen)
 {
-    char *argv[] = { (char *)systemctl, "show", (char *)unit, "--no-pager",
-                     "--property=" UI_SHOW_PROPERTIES, NULL };
+    const char *systemctl = argv[0], *what = argv[1];
     char *envp[] = { "LC_ALL=C", "PATH=/usr/bin:/bin", NULL };
     int po[2] = { -1, -1 }, pe[2] = { -1, -1 }, px[2] = { -1, -1 };
-    char *obuf = NULL, ebuf[SHOW_ERR_MAX] = "";
+    char ebuf[SHOW_ERR_MAX] = "";
     size_t olen = 0, elen = 0;
-    uint64_t deadline = now_ms() + UI_SHOW_TIMEOUT_MS;
+    uint64_t deadline = now_ms() + (uint64_t)timeout_ms;
     int child_errno = 0, status = 0, rc = -1;
     pid_t pid;
     ssize_t r;
 
-    memset(out, 0, sizeof *out);
-    obuf = malloc(SHOW_OUT_MAX);
-    if (!obuf) {
-        snprintf(err, errlen, "systemctl: out of memory");
-        return -1;
-    }
     obuf[0] = '\0';
     if (pipe(po) != 0 || pipe(pe) != 0 || pipe(px) != 0 ||
         cloexec(po[0]) || cloexec(po[1]) || cloexec(pe[0]) || cloexec(pe[1]) ||
@@ -181,7 +179,7 @@ int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, cha
 
         if (left == 0) {
             kill_and_reap(pid);
-            snprintf(err, errlen, "systemctl show timed out after %d s", UI_SHOW_TIMEOUT_MS / 1000);
+            snprintf(err, errlen, "systemctl %s timed out after %d s", what, timeout_ms / 1000);
             goto out;
         }
         if (po[0] >= 0)
@@ -199,7 +197,7 @@ int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, cha
             if (!pf[i].revents)
                 continue;
             fd = pf[i].fd == po[0] ? &po[0] : &pe[0];
-            d = fd == &po[0] ? drain(*fd, obuf, SHOW_OUT_MAX, &olen) : drain(*fd, ebuf, sizeof ebuf, &elen);
+            d = fd == &po[0] ? drain(*fd, obuf, ocap, &olen) : drain(*fd, ebuf, sizeof ebuf, &elen);
             if (d <= 0)
                 close_fd(fd);
         }
@@ -214,7 +212,7 @@ int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, cha
         }
         if (now_ms() >= deadline) {
             kill_and_reap(pid);
-            snprintf(err, errlen, "systemctl show timed out after %d s", UI_SHOW_TIMEOUT_MS / 1000);
+            snprintf(err, errlen, "systemctl %s timed out after %d s", what, timeout_ms / 1000);
             goto out;
         }
         struct timespec ts = { 0, 10 * 1000000L };
@@ -223,14 +221,13 @@ int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, cha
     if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
         strip(ebuf);
         if (ebuf[0])
-            snprintf(err, errlen, "systemctl show failed: %s", ebuf);
+            snprintf(err, errlen, "systemctl %s failed: %s", what, ebuf);
         else if (WIFEXITED(status))
-            snprintf(err, errlen, "systemctl show failed: %d", WEXITSTATUS(status));
+            snprintf(err, errlen, "systemctl %s failed: %d", what, WEXITSTATUS(status));
         else
-            snprintf(err, errlen, "systemctl show failed: signal %d", WTERMSIG(status));
+            snprintf(err, errlen, "systemctl %s failed: signal %d", what, WTERMSIG(status));
         goto out;
     }
-    ui_parse_show(obuf, out);
     rc = 0;
 out:
     close_fd(&po[0]);
@@ -239,8 +236,46 @@ out:
     close_fd(&pe[1]);
     close_fd(&px[0]);
     close_fd(&px[1]);
+    return rc;
+}
+
+int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, char *err, size_t errlen)
+{
+    char *const argv[] = { (char *)systemctl, "show", (char *)unit, "--no-pager",
+                           "--property=" UI_SHOW_PROPERTIES, NULL };
+    char *obuf;
+    int rc;
+
+    memset(out, 0, sizeof *out);
+    obuf = malloc(SHOW_OUT_MAX);
+    if (!obuf) {
+        snprintf(err, errlen, "systemctl: out of memory");
+        return -1;
+    }
+    rc = run_systemctl(argv, UI_SHOW_TIMEOUT_MS, obuf, SHOW_OUT_MAX, err, errlen);
+    if (rc == 0)
+        ui_parse_show(obuf, out);
     free(obuf);
     return rc;
+}
+
+bool ui_control_action_valid(const char *action)
+{
+    return action && (strcmp(action, "start") == 0 || strcmp(action, "stop") == 0 ||
+                      strcmp(action, "restart") == 0);
+}
+
+int ui_systemctl_control(const char *systemctl, const char *action, const char *unit, char *err, size_t errlen)
+{
+    char *const argv[] = { (char *)systemctl, (char *)action, "--no-ask-password", (char *)unit, NULL };
+    char obuf[SHOW_ERR_MAX];
+
+    if (!ui_control_action_valid(action)) {
+        snprintf(err, errlen, "systemctl: refusing action '%s' (only start, stop, restart)",
+                 action ? action : "(none)");
+        return -1;
+    }
+    return run_systemctl(argv, UI_CONTROL_TIMEOUT_MS, obuf, sizeof obuf, err, errlen);
 }
 
 bool ui_parse_status_text(const char *text, const char *states[UI_N_DAEMONS])
@@ -403,6 +438,11 @@ static int real_show(ui_machine *m, const char *unit, ui_show *out, char *err, s
     return ui_systemctl_show(m->systemctl, unit, out, err, errlen);
 }
 
+static int real_control(ui_machine *m, const char *action, const char *unit, char *err, size_t errlen)
+{
+    return ui_systemctl_control(m->systemctl, action, unit, err, errlen);
+}
+
 static uint64_t real_mono_ns(ui_machine *m)
 {
     struct timespec ts;
@@ -429,6 +469,7 @@ void ui_machine_real(ui_machine *m)
     m->systemctl = UI_SYSTEMCTL;
     m->clk_tck = tck > 0 ? tck : 100;
     m->systemd_show = real_show;
+    m->systemd_control = real_control;
     m->mono_ns = real_mono_ns;
     m->wall_s = real_wall_s;
 }

@@ -204,7 +204,11 @@ help:
 	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
 	@echo "         make docker-image                               build the test image once"
 	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
+	@echo "         sudo make install-ui                            bouquetctl + the LAN page"
 	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
+	@echo "run:     make run                                        build all, run the box here (Ctrl-C stops)"
+	@echo "         sudo bouquetctl start|stop|restart               on the Pi, through systemd"
+	@echo "all commands: COMMANDS.md"
 
 clean:
 	rm -rf build
@@ -317,8 +321,8 @@ endif
 
 # ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #
-# Read-only, outside the supervisor (Design.md, failure row 21), no graded
-# mechanism. ui/bouquet_web.c is the product's only networking code; the
+# Outside the supervisor (Design.md, failure row 21), no graded mechanism.
+# Read-only, except bouquetctl start/stop/restart, which only ask systemd. ui/bouquet_web.c is the product's only networking code; the
 # ui_boundary test checks that. The ui tests run in test / asan / memcheck.
 
 DATADIR ?= /var/lib/bouquet
@@ -370,3 +374,35 @@ install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
 		if command -v systemctl >/dev/null; then systemctl daemon-reload; fi; \
 	fi
 	@echo "installed; start with: sudo systemctl enable --now bouquet-ui (http://<pi>:8370/)"
+
+# ---- run: build everything, then run the whole box in the foreground (Linux) ----
+#
+# make run [RUN_BIND=0.0.0.0] [RUN_PORT=8370] [RUN_DATA=run/data] [RUN_SOCK=...]
+# bouquetd (which starts logd, logicd and, if built, scaled and pird) and the
+# LAN page, from build/, without systemd and without root: the log goes to
+# $(RUN_DATA), the sockets to $(RUN_SOCK) (Linux filesystem: Unix sockets do not
+# work on a Windows drive under WSL). Ctrl-C stops both. Off the Pi the sensor
+# daemons report faults (no hardware). The page reports the core as down since
+# systemd is not running it; `bouquetctl events --data-dir $(RUN_DATA)` reads the log.
+# On the Pi use the units instead: sudo bouquetctl start.
+
+RUN_BIND ?= 127.0.0.1
+RUN_PORT ?= 8370
+RUN_DATA ?= run/data
+RUN_SOCK ?= /tmp/bouquet-run-$(shell id -u)
+COMMA    := ,
+RUN_ONLY := logd,logicd$(if $(GPIO_SRC),$(COMMA)scaled$(COMMA)pird)
+
+.PHONY: run
+
+run: all
+	@mkdir -p "$(RUN_DATA)" "$(RUN_SOCK)"
+	@echo "bouquet box: running $(RUN_ONLY) and the LAN page; Ctrl-C stops everything"
+	@echo "  page: http://$(RUN_BIND):$(RUN_PORT)/   log: $(RUN_DATA)   sockets: $(RUN_SOCK)"
+	@echo "  see events: ./build/bouquetctl events --data-dir $(RUN_DATA)"
+	@core=; web=; \
+	stop() { trap '' INT TERM; kill -TERM $$web $$core 2>/dev/null; wait; exit 0; }; \
+	trap stop INT TERM; \
+	./build/bouquetd --bindir build --rundir "$(RUN_SOCK)" --datadir "$(RUN_DATA)" --only $(RUN_ONLY) & core=$$!; \
+	./build/bouquet_web --bind $(RUN_BIND) --port $(RUN_PORT) --data-dir "$(RUN_DATA)" & web=$$!; \
+	wait

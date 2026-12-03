@@ -310,6 +310,125 @@ static void test_health_json(void)
     box_free(&b);
 }
 
+/* ---- start, stop, restart (systemctl faked: nothing really starts) ---- */
+
+/* bouquetctl ARGS... against b's fake machine, no --data-dir. NULL ends ARGS. */
+static result ctl(box *b, ...)
+{
+    char *argv[16];
+    int argc = 0;
+    size_t olen = 0, elen = 0;
+    FILE *out, *err;
+    result r = { 0, NULL, NULL };
+    va_list ap;
+    const char *a;
+
+    argv[argc++] = "bouquetctl";
+    va_start(ap, b);
+    while ((a = va_arg(ap, const char *)) != NULL && argc < 15)
+        argv[argc++] = (char *)a;
+    va_end(ap);
+    argv[argc] = NULL;
+    out = open_memstream(&r.out, &olen);
+    err = open_memstream(&r.err, &elen);
+    if (!out || !err)
+        exit(2);
+    r.code = bouquetctl_main(argc, argv, &b->fm.m, out, err);
+    fclose(out);
+    fclose(err);
+    return r;
+}
+
+static void test_start_starts_the_core_then_the_page(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(0));
+    r = ctl(&b, "start", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.control_log, "start bouquetd.service\nstart bouquet-ui.service\n") == 0);
+    CHECK(strcmp(r.out, "started bouquetd.service\nstarted bouquet-ui.service\n") == 0);
+    CHECK(b.fm.show_calls == 0); /* no snapshot, no log read */
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_stop_stops_the_page_then_the_core(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(0));
+    r = ctl(&b, "stop", "all", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.control_log, "stop bouquet-ui.service\nstop bouquetd.service\n") == 0);
+    CHECK(contains(r.out, "stopped bouquetd.service"));
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_restart_one_target_with_custom_units(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(0));
+    r = ctl(&b, "restart", "core", "--unit", "core-test.service", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.control_log, "restart core-test.service\n") == 0);
+    result_free(&r);
+
+    b.fm.control_log[0] = '\0';
+    r = ctl(&b, "restart", "--ui-unit=page-test.service", "ui", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.control_log, "restart page-test.service\n") == 0);
+    CHECK(strcmp(r.out, "restarted page-test.service\n") == 0);
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_a_failed_unit_exits_5_names_it_and_the_rest_is_still_tried(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(0));
+    fk_fmt(b.fm.control_fail, sizeof b.fm.control_fail, "bouquetd.service");
+    r = ctl(&b, "start", NULL);
+    CHECK(r.code == 5);
+    CHECK(strcmp(b.fm.control_log, "start bouquetd.service\nstart bouquet-ui.service\n") == 0);
+    CHECK(contains(r.err, "bouquetctl: start bouquetd.service: "));
+    CHECK(contains(r.err, "Access denied"));
+    CHECK(!contains(r.out, "started bouquetd.service"));
+    CHECK(contains(r.out, "started bouquet-ui.service"));
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_control_bad_usage_runs_nothing(void)
+{
+    static const char *const bad[][3] = {
+        { "start", "bogus", NULL },       { "start", "core", "ui" },  { "stop", "--json", NULL },
+        { "restart", "--data-dir", "x" }, { "start", "--unit=", NULL }, { "stop", "--ui-unit", "-x" },
+        { "start", "--ui-unit", NULL },
+    };
+    box b;
+
+    box_init(&b, OPTS(0));
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        result r = ctl(&b, bad[i][0], bad[i][1], bad[i][2], NULL);
+        if (r.code != 3)
+            fprintf(stderr, "  bouquetctl %s %s %s: exit %d\n", bad[i][0], bad[i][1] ? bad[i][1] : "",
+                    bad[i][2] ? bad[i][2] : "", r.code);
+        CHECK(r.code == 3);
+        CHECK(contains(r.err, "usage"));
+        result_free(&r);
+    }
+    CHECK(b.fm.control_log[0] == '\0');
+    box_free(&b);
+}
+
 /* ---- usage ---- */
 
 static void check_usage(const char *a, const char *b, const char *c)
@@ -350,6 +469,9 @@ static void test_help_documents_the_exit_codes(void)
     CHECK(contains(r.out, "status") && contains(r.out, "events") && contains(r.out, "health"));
     CHECK(contains(r.out, "exit codes"));
     CHECK(contains(r.out, "core down"));
+    CHECK(contains(r.out, "start") && contains(r.out, "stop") && contains(r.out, "restart"));
+    CHECK(contains(r.out, "need root"));
+    CHECK(contains(r.out, "  5  "));
     result_free(&r);
 }
 
@@ -367,6 +489,11 @@ int main(void)
     RUN(test_unreadable_log_exit_4);
     RUN(test_health_numbers);
     RUN(test_health_json);
+    RUN(test_start_starts_the_core_then_the_page);
+    RUN(test_stop_stops_the_page_then_the_core);
+    RUN(test_restart_one_target_with_custom_units);
+    RUN(test_a_failed_unit_exits_5_names_it_and_the_rest_is_still_tried);
+    RUN(test_control_bad_usage_runs_nothing);
     RUN(test_bad_usage_exits_3_like_the_daemons);
     RUN(test_help_documents_the_exit_codes);
     if (check_failures) {

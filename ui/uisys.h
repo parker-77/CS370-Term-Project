@@ -4,11 +4,12 @@
 /*
  * The machine around the log: systemd's view of bouquetd, /proc, clocks.
  *
- * Everything here only reads. `systemctl show` asks systemd (over local D-Bus,
- * AF_UNIX) for properties of bouquetd.service, including the STATUS= text that
- * bouquetd itself sends with sd_notify(); /proc gives pid, uptime, RSS, fd
- * count and CPU time per daemon. Nothing here touches the core's sockets or
- * files. No IP networking.
+ * Everything here only reads, except ui_systemctl_control (bouquetctl's
+ * start/stop/restart), which asks systemd to start, stop or restart a unit.
+ * `systemctl show` asks systemd (over local D-Bus, AF_UNIX) for properties of
+ * bouquetd.service, including the STATUS= text that bouquetd itself sends with
+ * sd_notify(); /proc gives pid, uptime, RSS, fd count and CPU time per daemon.
+ * Nothing here touches the core's sockets or files. No IP networking.
  */
 
 #include <stdbool.h>
@@ -24,6 +25,8 @@ extern const char *const UI_DAEMONS[UI_N_DAEMONS];
 #define UI_SHOW_PROPERTIES \
     "LoadState,ActiveState,SubState,MainPID,NRestarts,StatusText,StateChangeTimestampMonotonic"
 #define UI_SHOW_TIMEOUT_MS 2000
+/* > bouquetd.service's TimeoutStopSec (20 s): a stop or restart may take that long */
+#define UI_CONTROL_TIMEOUT_MS 60000
 #define UI_SYSTEMCTL       "/usr/bin/systemctl"
 
 /* What we read from `systemctl show`; a property it did not print is "". */
@@ -46,6 +49,16 @@ void ui_parse_show(const char *text, ui_show *out);
  * out, failed with its stderr).
  */
 int ui_systemctl_show(const char *systemctl, const char *unit, ui_show *out, char *err, size_t errlen);
+
+/* True for "start", "stop", "restart": the only actions ui_systemctl_control runs. */
+bool ui_control_action_valid(const char *action);
+
+/*
+ * Runs `SYSTEMCTL ACTION --no-ask-password UNIT` with LC_ALL=C, at most
+ * UI_CONTROL_TIMEOUT_MS. Any other action is refused without running anything.
+ * Needs root (or polkit rights); never prompts. Returns 0, or -1 with err.
+ */
+int ui_systemctl_control(const char *systemctl, const char *action, const char *unit, char *err, size_t errlen);
 
 /*
  * bouquetd's STATUS= text ("logd up, logicd starting, pird OFFLINE"): sets
@@ -81,6 +94,7 @@ struct ui_machine {
     const char *systemctl;
     long        clk_tck;
     int       (*systemd_show)(ui_machine *m, const char *unit, ui_show *out, char *err, size_t errlen);
+    int       (*systemd_control)(ui_machine *m, const char *action, const char *unit, char *err, size_t errlen);
     uint64_t  (*mono_ns)(ui_machine *m);
     double    (*wall_s)(ui_machine *m);
     void       *ctx;

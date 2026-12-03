@@ -236,7 +236,22 @@ typedef struct {
     uint64_t   mono;
     double     wall;
     int        show_calls;
+    char       control_log[512];  /* "action unit\n" per systemd_control call, in order */
+    char       control_fail[64];  /* this unit's control call fails */
 } fk_machine;
+
+static inline int fk_control(ui_machine *m, const char *action, const char *unit, char *err, size_t errlen)
+{
+    fk_machine *f = m->ctx;
+    size_t n = strlen(f->control_log);
+
+    fk_fmt(f->control_log + n, sizeof f->control_log - n, "%s %s\n", action, unit);
+    if (strcmp(unit, f->control_fail) == 0) {
+        fk_fmt(err, errlen, "systemctl %s failed: Failed to %s %s: Access denied", action, action, unit);
+        return -1;
+    }
+    return 0;
+}
 
 static inline int fk_show(ui_machine *m, const char *unit, ui_show *out, char *err, size_t errlen)
 {
@@ -314,6 +329,7 @@ static inline void box_init(box *b, box_opts o)
     b->fm.m.systemctl = "/nonexistent/systemctl";
     b->fm.m.clk_tck = 100;
     b->fm.m.systemd_show = fk_show;
+    b->fm.m.systemd_control = fk_control;
     b->fm.m.mono_ns = fk_mono;
     b->fm.m.wall_s = fk_wall;
     b->fm.m.ctx = &b->fm;

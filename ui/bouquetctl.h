@@ -11,6 +11,7 @@ enum {
     BQCTL_EXIT_CORE_DOWN = 2,
     BQCTL_EXIT_USAGE    = 3, /* the daemons use 3 too */
     BQCTL_EXIT_NO_LOG   = 4, /* the event log could not be read (events, health) */
+    BQCTL_EXIT_CONTROL  = 5, /* start/stop/restart: systemd refused or failed */
 };
 
 /* bouquetctl's main, with the machine and streams injectable (m NULL = the real Pi). */

@@ -1,0 +1,176 @@
+# Bouquet box: commands
+
+Every command for building, testing, running and checking the bouquet box.
+Run the `make` commands from the repository root. The bouquet box software
+only runs on Linux: the Raspberry Pi, or WSL or a Linux PC for development.
+
+## Quick start
+
+| What you want | Command |
+|---|---|
+| Build everything | `make` |
+| Build and run the whole box here, Ctrl-C to stop | `make run` |
+| Check it is healthy | `./build/bouquetctl status --data-dir run/data` |
+| See what happened, in plain English | `./build/bouquetctl events --data-dir run/data` |
+| Install on the Pi | `sudo make install && sudo make install-ui` |
+| Start, stop or restart on the Pi | `sudo bouquetctl start`, `sudo bouquetctl stop`, `sudo bouquetctl restart` |
+
+## Build
+
+| Command | What it does |
+|---|---|
+| `make` (same as `make all`) | Builds the daemons into `build/`: bouquetd, logd and logicd; pird and scaled (only if libgpiod-dev is installed); and the interface, bouquetctl and bouquet_web. bouquetd needs libsystemd-dev. |
+| `make ui` | Builds only the interface: `build/bouquetctl` and `build/bouquet_web`. |
+| `make sensors` | Builds only pird and scaled. Prints a note and skips them if libgpiod-dev is missing. |
+| `make clean` | Deletes `build/`. |
+| `make help` | Prints a short list of the targets. |
+
+Missing libraries: `sudo apt install libsystemd-dev libgpiod-dev pkg-config`.
+
+## Run
+
+### `make run`: everything at once, in the foreground
+
+Builds everything, then starts:
+
+- **bouquetd**, the supervisor. It starts logd, logicd, and scaled and pird if they were built, and restarts any of them that crash.
+- **bouquet_web**, the LAN status page, at <http://127.0.0.1:8370/>.
+
+Press **Ctrl-C** to stop both. This needs no root and doesn't use systemd.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `RUN_BIND` | `127.0.0.1` | Address the page listens on. Use `RUN_BIND=0.0.0.0` to reach it from other machines on the LAN. |
+| `RUN_PORT` | `8370` | Port of the page. |
+| `RUN_DATA` | `run/data` | Where logd writes the event log. |
+| `RUN_SOCK` | `/tmp/bouquet-run-<uid>` | Where the daemons' sockets go. Under WSL this must be on the Linux filesystem, not `/mnt/c` or `/mnt/f`. |
+
+Example: `make run RUN_BIND=0.0.0.0 RUN_PORT=9000`
+
+Notes:
+
+- **Without sensor hardware**, on a laptop or in WSL, the sensor daemons report faults. That's expected.
+- **The page shows "CORE DOWN"** under `make run`. It asks systemd about `bouquetd.service`, and systemd isn't running the box in this mode. The events table still shows the log.
+
+### On the Pi: through systemd
+
+Install once:
+
+```
+sudo make install          # daemons and bouquetd.service
+sudo make install-ui       # bouquetctl, bouquet_web and bouquet-ui.service
+sudo systemctl enable bouquetd bouquet-ui   # start both at every boot
+```
+
+Then use `bouquetctl start`, `stop` and `restart`, described below.
+
+## The interface: `bouquetctl`
+
+Usage: `bouquetctl VERB [options]`. Add `--help` for the built-in help.
+
+### Checking the box (read-only, no root)
+
+These never change anything.
+
+| Command | What it shows |
+|---|---|
+| `bouquetctl status` | One screen: is the core running, each daemon's state, each sensor (OK, FAULT, DOWN or UNKNOWN, with the reason), and the last verdict (PAID, UNPAID, …). |
+| `bouquetctl events` | The newest 20 events from the binary log, in plain English, oldest first. For example: "weight removed 412 g", "deposit, beam broken 85 ms", "PAID: 412 g taken, matched to a deposit", "UNPAID: 410 g taken, no deposit in the window". A `!` marks an alert. |
+| `bouquetctl health` | The numbers: pid, uptime, memory, open files and CPU for each process; restarts; log size, damage and gaps; disk use; event counts this boot. |
+
+Options for `status`, `events` and `health`:
+
+| Option | Meaning |
+|---|---|
+| `--data-dir DIR` | logd's directory. Default `/var/lib/bouquet`. Use `run/data` after `make run`. |
+| `--unit UNIT` | systemd unit of the core. Default `bouquetd.service`. |
+| `--max-records N` | Read at most the newest N records. Default 20000. |
+| `--json` | Print JSON instead of text, for scripts. |
+
+Options for `events` only:
+
+| Option | Meaning |
+|---|---|
+| `-n N`, `--count N` | Show the newest N matching events. Default 20. |
+| `--type T1,T2` | Only these types: DEPOSIT, WEIGHT_DELTA, SENSOR_FAULT, SENSOR_OK, PAID, UNPAID, UNKNOWN, DONATION, GAP, RECOVERY, SHUTDOWN. |
+| `--alerts` | Only alerts: UNPAID, UNKNOWN, SENSOR_FAULT, GAP, RECOVERY. |
+
+Examples:
+
+```
+bouquetctl status
+bouquetctl events -n 100
+bouquetctl events --alerts
+bouquetctl events --type PAID,UNPAID
+bouquetctl health --json
+```
+
+### Starting and stopping the box (needs root)
+
+These ask systemd to start or stop the installed units. They need `sudo`, and
+fail with a message rather than asking for a password.
+
+| Command | What it does |
+|---|---|
+| `sudo bouquetctl start` | Starts the core (`bouquetd.service`, which starts logd, logicd, scaled and pird), then the LAN page (`bouquet-ui.service`). |
+| `sudo bouquetctl stop` | Stops the LAN page, then the core. |
+| `sudo bouquetctl restart` | Restarts the core, then the LAN page. |
+
+Each one takes one optional target:
+
+| Target | Units |
+|---|---|
+| `all` (default) | The core and the LAN page. |
+| `core` | Only `bouquetd.service`. |
+| `ui` | Only `bouquet-ui.service`. |
+
+Options: `--unit UNIT` (the core's unit) and `--ui-unit UNIT` (the page's unit).
+
+Examples: `sudo bouquetctl restart core`, `sudo bouquetctl stop ui`
+
+If one unit fails, the others are still tried, and the message names the unit
+that failed.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | OK. For `status`: the core is up, every daemon is up and both sensors are OK. |
+| 1 | `status`: degraded or unknown, e.g. the core is starting or a daemon or sensor isn't OK. |
+| 2 | `status`: the core is down (`bouquetd.service` isn't active). |
+| 3 | Bad usage: an unknown verb or option, or a bad value. |
+| 4 | The event log couldn't be read (`events`, `health`). |
+| 5 | `start`, `stop`, `restart`: systemd refused or failed. |
+
+## The LAN page: `bouquet_web`
+
+A read-only web page with the same information as `status`, `events` and
+`health`. It refreshes on its own. On the Pi it runs as `bouquet-ui.service`
+at `http://<pi-address>:8370/`. It only serves machines on the local network.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--bind IPV4` | `0.0.0.0` | Address to listen on. |
+| `--port N` | `8370` | TCP port. |
+| `--allow CIDR,...` | Local and private networks only | Which clients are served. |
+| `--data-dir DIR` | `/var/lib/bouquet` | logd's directory. |
+| `--unit UNIT` | `bouquetd.service` | systemd unit of the core. |
+
+## Tests
+
+| Command | What it runs |
+|---|---|
+| `make test` | All the unit tests, with fake sensors and no hardware. |
+| `make asan` | The same tests with the undefined-behaviour sanitizer. |
+| `make memcheck` | The same tests under valgrind, checking for leaks and memory errors. |
+| `make check` | Everything below, plus `all`, `test`, `asan` and `memcheck`. Linux only. |
+| `make ipc-test`, `make ipc-asan` | logd and its socket protocol. Run from the Linux filesystem under WSL. |
+| `make logicd-test`, `make logicd-asan` | The real logd and logicd together, with fake sensors. |
+| `make child-test`, `make child-asan` | How bouquetd starts its children. |
+| `make supervisor-test`, `make supervisor-asan` | bouquetd supervising stand-in children. Needs libsystemd-dev. |
+| `make sensor-test`, `make sensor-asan` | pird and scaled's side of the logicd protocol. |
+| `make soakcheck [SOAK_SECS=3600]` | On the Pi with live sensors: runs the whole box for an hour, kills scaled and pird along the way, and checks it recovered. Stop `bouquetd.service` first. Not part of `make check`. |
+| `make docker-image`, then `make docker-check` | All of `make check` inside a container, for macOS or a machine without the libraries. |
+| `make docker-<target>` | Any one target above, inside the container. |
+
+A change is only done when `make`, `make test` and `make asan` all pass.
