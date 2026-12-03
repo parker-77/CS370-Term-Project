@@ -50,7 +50,8 @@ Example: `make run RUN_BIND=0.0.0.0 RUN_PORT=9000`
 Notes:
 
 - **Without sensor hardware**, on a laptop or in WSL, the sensor daemons report faults. That's expected.
-- **The page shows "CORE DOWN"** under `make run`. It asks systemd about `bouquetd.service`, and systemd isn't running the box in this mode. The events table still shows the log.
+- **The page shows DEGRADED** under `make run`, with "bouquetd is running outside systemd". The page asks systemd about `bouquetd.service`, and systemd isn't running the box in this mode, so it finds `bouquetd` in `/proc` instead and infers each daemon's state from whether its process exists. If `bouquetd.service` isn't installed at all, it shows "CORE DOWN". The events table always shows the log.
+- **Never run `make run` and the systemd units together.** Both start `pird` and `scaled`, and the second one fails with "Device or resource busy" on the GPIO line. Stop the units first: `sudo bouquetctl stop`. The units restart on every boot once enabled.
 
 ### On the Pi: through systemd
 

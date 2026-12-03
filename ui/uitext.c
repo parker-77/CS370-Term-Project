@@ -80,14 +80,17 @@ void ui_core_line(const ui_core *core, char *out, size_t len)
         snprintf(out, len, "core     UNKNOWN   %s", core->why);
         return;
     }
-    n = (size_t)snprintf(text, sizeof text, "%s %s (%s)", core->unit, core->active_state, core->sub_state);
+    if (core->manual)
+        n = (size_t)snprintf(text, sizeof text, "bouquetd outside systemd, states from /proc");
+    else
+        n = (size_t)snprintf(text, sizeof text, "%s %s (%s)", core->unit, core->active_state, core->sub_state);
     if (core->for_s >= 0 && n < sizeof text) {
         ui_duration(core->for_s, d, sizeof d);
         n += (size_t)snprintf(text + n, sizeof text - n, " for %s", d);
     }
     if (core->main_pid > 0 && n < sizeof text)
         n += (size_t)snprintf(text + n, sizeof text - n, ", pid %ld", core->main_pid);
-    if (core->n_restarts >= 0 && n < sizeof text)
+    if (!core->manual && core->n_restarts >= 0 && n < sizeof text)
         snprintf(text + n, sizeof text - n, ", systemd restarts %ld", core->n_restarts);
     snprintf(out, len, "core     %-9s %s", core->state, text);
 }

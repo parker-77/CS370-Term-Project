@@ -433,6 +433,34 @@ int ui_children(const char *proc_root, int ppid, long clk_tck, ui_proc *out, int
     return n;
 }
 
+int ui_find_by_comm(const char *proc_root, const char *comm, long clk_tck, ui_proc *out)
+{
+    DIR *d = opendir(proc_root);
+    struct dirent *e;
+    ui_proc p;
+    int n = 0;
+
+    memset(out, 0, sizeof *out);
+    if (!d)
+        return 0;
+    while ((e = readdir(d)) != NULL) {
+        const char *s = e->d_name;
+        bool digits = *s != '\0';
+        for (; *s; s++)
+            if (!isdigit((unsigned char)*s))
+                digits = false;
+        if (!digits || !ui_read_proc(proc_root, atoi(e->d_name), clk_tck, &p))
+            continue;
+        if (strcmp(p.comm, comm) != 0 || p.state == 'Z')
+            continue;
+        if (n == 0)
+            *out = p;
+        n++;
+    }
+    closedir(d);
+    return n;
+}
+
 static int real_show(ui_machine *m, const char *unit, ui_show *out, char *err, size_t errlen)
 {
     return ui_systemctl_show(m->systemctl, unit, out, err, errlen);

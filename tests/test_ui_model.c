@@ -189,6 +189,123 @@ static void test_systemd_unreadable_is_unknown_not_ok(void)
     box_free(&b);
 }
 
+/* ---- bouquetd started by hand (make run): systemd has nothing running ---- */
+
+/* systemd's real answer for an installed, stopped unit: no MainPID, no STATUS= */
+static void idle_unit(box *b, const char *active, const char *sub, const char *mainpid)
+{
+    fk_fmt(b->fm.show, sizeof b->fm.show,
+           "LoadState=loaded\nActiveState=%s\nSubState=%s\nMainPID=%s\nNRestarts=0\nStatusText=\n"
+           "StateChangeTimestampMonotonic=100000000\n",
+           active, sub, mainpid);
+}
+
+static void test_manual_bouquetd_is_adopted(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(0));
+    idle_unit(&b, "inactive", "dead", "0");
+    both_ok(&b);
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "UP") == 0);
+    CHECK(s.core.manual);
+    CHECK(s.core.main_pid == 812);
+    CHECK(near(s.core.for_s, 1000.0 - 100.0));
+    CHECK(strcmp(daemon_row(&s, "logd")->state, "up") == 0);
+    CHECK(strcmp(daemon_row(&s, "logicd")->state, "up") == 0);
+    CHECK(states_are(&s, "OK", "OK"));
+    /* running without a supervisor is never a plain OK */
+    CHECK(strcmp(s.overall, "DEGRADED") == 0);
+    CHECK(contains(s.reasons[0], "outside systemd"));
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
+static void test_manual_missing_child_is_off_and_sensor_not_ok(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(.no_procs = true));
+    idle_unit(&b, "inactive", "dead", "0");
+    fk_proc_add(b.proc, 812, "bouquetd", 1, 100.0, 1100, 5, 12);
+    fk_proc_add(b.proc, 815, "logd", 812, 100.1, 900, 5, 12);
+    fk_proc_add(b.proc, 816, "logicd", 812, LOGICD_START_S, 900, 5, 12);
+    both_ok(&b);
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "UP") == 0);
+    CHECK(strcmp(daemon_row(&s, "pird")->state, "off") == 0);
+    CHECK(strcmp(daemon_row(&s, "scaled")->state, "off") == 0);
+    CHECK(strcmp(sensor(&s, "pir")->state, "DOWN") == 0);
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
+static void test_inactive_and_no_bouquetd_stays_down(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(.no_procs = true));
+    idle_unit(&b, "inactive", "dead", "0");
+    both_ok(&b);
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "DOWN") == 0);
+    CHECK(!s.core.manual);
+    CHECK(all_daemons(&s, "down"));
+    CHECK(states_are(&s, "UNKNOWN", "UNKNOWN"));
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
+static void test_two_bouquetds_are_not_guessed(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(0));
+    idle_unit(&b, "inactive", "dead", "0");
+    fk_proc_add(b.proc, 900, "bouquetd", 1, 50.0, 1100, 5, 12);
+    both_ok(&b);
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "DOWN") == 0);
+    CHECK(!s.core.manual);
+    CHECK(contains(s.core.why, "2 bouquetd processes"));
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
+static void test_failed_unit_with_a_stray_bouquetd_stays_down(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(.active = "failed", .sub = "failed"));
+    idle_unit(&b, "failed", "failed", "0");
+    both_ok(&b);
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "DOWN") == 0);
+    CHECK(!s.core.manual);
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
+static void test_systemd_pid_wins_over_the_fallback(void)
+{
+    ui_snapshot s;
+    box b;
+
+    box_init(&b, OPTS(0));
+    idle_unit(&b, "inactive", "dead", "812");
+    box_snap(&b, &s, NULL);
+    CHECK(strcmp(s.core.state, "DOWN") == 0);
+    CHECK(!s.core.manual);
+    ui_snapshot_free(&s);
+    box_free(&b);
+}
+
 /* ---- sensor faults ---- */
 
 static void test_unplugged_scale(void)
@@ -466,6 +583,12 @@ int main(void)
     RUN(test_starting_uses_the_fresh_status);
     RUN(test_not_installed_is_down);
     RUN(test_systemd_unreadable_is_unknown_not_ok);
+    RUN(test_manual_bouquetd_is_adopted);
+    RUN(test_manual_missing_child_is_off_and_sensor_not_ok);
+    RUN(test_inactive_and_no_bouquetd_stays_down);
+    RUN(test_two_bouquetds_are_not_guessed);
+    RUN(test_failed_unit_with_a_stray_bouquetd_stays_down);
+    RUN(test_systemd_pid_wins_over_the_fallback);
     RUN(test_unplugged_scale);
     RUN(test_pir_stuck);
     RUN(test_scale_back_online);
