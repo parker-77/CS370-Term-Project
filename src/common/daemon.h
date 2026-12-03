@@ -1,6 +1,7 @@
 #ifndef DAEMON_H
 #define DAEMON_H
 
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -18,6 +19,15 @@ void daemon_set_name(const char *prog);
 
 /* One line to stderr (journald): "<prog>: <message>". */
 void daemon_say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/*
+ * "<prefix>: <message>\n" to stderr in a single write(), so lines from the
+ * processes sharing bouquetd's stderr never interleave. Lines longer than
+ * DAEMON_LINE_MAX are cut short, never dropped.
+ */
+#define DAEMON_LINE_MAX 1024 /* <= PIPE_BUF: one write() to a pipe is atomic */
+void daemon_vsay(const char *prefix, const char *fmt, va_list ap)
+    __attribute__((format(printf, 2, 0)));
 
 uint64_t daemon_now_ns(void); /* CLOCK_MONOTONIC */
 uint64_t daemon_now_ms(void);
