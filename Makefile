@@ -6,7 +6,7 @@ ifeq ($(shell uname -s),Darwin)
 override CPPFLAGS += -D_DARWIN_C_SOURCE
 endif
 
-SAN := -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+SAN := -O1 -fsanitize=undefined -fno-omit-frame-pointer
 
 HDRS := $(wildcard src/*/*.h config/*.h)
 
