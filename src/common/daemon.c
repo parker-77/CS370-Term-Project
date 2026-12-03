@@ -23,13 +23,37 @@ void daemon_set_name(const char *prog)
     prog_name = prog;
 }
 
+void daemon_vsay(const char *prefix, const char *fmt, va_list ap)
+{
+    char buf[DAEMON_LINE_MAX];
+    const size_t text_max = sizeof buf - 2; /* room for '\n' and the NUL */
+    size_t len, off = 0;
+    int n;
+
+    n = snprintf(buf, sizeof buf, "%s: ", prefix);
+    len = n < 0 ? 0 : (size_t)n < text_max ? (size_t)n : text_max;
+    n = vsnprintf(buf + len, sizeof buf - 1 - len, fmt, ap);
+    if (n > 0)
+        len += (size_t)n < text_max - len ? (size_t)n : text_max - len;
+    buf[len++] = '\n';
+
+    /* Nowhere to report a failed write to stderr; retry only interruptions
+     * and short writes (a terminal or file; a pipe takes it whole). */
+    while (off < len) {
+        ssize_t w = write(STDERR_FILENO, buf + off, len - off);
+        if (w < 0 && errno == EINTR)
+            continue;
+        if (w <= 0)
+            return;
+        off += (size_t)w;
+    }
+}
+
 void daemon_say(const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "%s: ", prog_name);
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
+    daemon_vsay(prog_name, fmt, ap);
     va_end(ap);
 }
 

@@ -90,11 +90,12 @@ static void say(const char *level, const char *fmt, ...) __attribute__((format(p
 
 static void say(const char *level, const char *fmt, ...)
 {
+    char prefix[32];
     va_list ap;
+
+    snprintf(prefix, sizeof prefix, "%s supervisor", level);
     va_start(ap, fmt);
-    fprintf(stderr, "%s supervisor: ", level);
-    vfprintf(stderr, fmt, ap);
-    fputc('\n', stderr);
+    daemon_vsay(prefix, fmt, ap); /* one write(): never interleaves with a child's line */
     va_end(ap);
 }
 
