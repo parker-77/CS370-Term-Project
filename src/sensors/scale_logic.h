@@ -111,5 +111,13 @@ const char *scale_cal_compute(int32_t empty_counts, int32_t loaded_counts,
 			      struct scale_calibration *cal);
 /* NULL if cal is usable, else why not. */
 const char *scale_cal_check(const struct scale_calibration *cal);
+/*
+ * Tare: a new empty-shelf reading replaces the zero; the gain and the bouquet
+ * weight are kept. *shift_g is how far the empty shelf sits from the old zero.
+ * A shift of half a bouquet or more is not drift but something left on the
+ * shelf, so it is refused unless force. NULL on success, else why not.
+ */
+const char *scale_cal_retare(const struct scale_calibration *old, int32_t empty_counts,
+			     bool force, struct scale_calibration *cal, int32_t *shift_g);
 
 #endif

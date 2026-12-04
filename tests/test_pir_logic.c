@@ -218,6 +218,91 @@ static void test_late_tick_still_counts_deposit(void)
 	CHECK(s.deposits == 1);
 }
 
+/* ---- calibration ---- */
+
+static const struct pir_cal_measure good_cal = {
+	.quiet_triggers = 0, .quiet_stuck = false, .drops = 4,
+	.hold_min_ns = MS(2100), .hold_max_ns = MS(2600),
+};
+
+static void test_calibration_sets_stuck_from_hold(void)
+{
+	struct pir_calibration cal;
+	struct pir_cal_measure m = good_cal;
+
+	/* 2 x 2600 + 10000 = 15200 ms is under the 30 s default: keep the default. */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) == NULL);
+	CHECK(cal.stuck_ms == 30000);
+	CHECK(cal.hold_min_ms == 2100 && cal.hold_max_ms == 2600);
+	CHECK(cal.drops == 4);
+	CHECK(pir_cal_check(&cal) == NULL);
+
+	/* A PIR with a long hold gets a stuck limit well past it. */
+	m.hold_max_ns = MS(15000);
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) == NULL);
+	CHECK(cal.stuck_ms == 40000);
+	CHECK(cal.stuck_ms > cal.hold_max_ms);
+}
+
+static void test_calibration_rejects_a_bad_pir(void)
+{
+	struct pir_calibration cal;
+	struct pir_cal_measure m;
+
+	m = good_cal;
+	m.quiet_triggers = 1; /* fires with nobody there */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+	m = good_cal;
+	m.quiet_stuck = true;
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+	m = good_cal;
+	m.drops = 2; /* not enough drops */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+	m = good_cal;
+	m.hold_min_ns = MS(80); /* barely past the 50 ms debounce */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+	m.hold_min_ns = MS(100); /* twice the debounce is enough */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) == NULL);
+	m = good_cal;
+	m.hold_max_ns = MS(PIR_CAL_MAX_HOLD_MS + 1); /* close deposits would merge */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+	m = good_cal;
+	m.hold_min_ns = MS(3000); /* min above max */
+	CHECK(pir_cal_compute(&m, MS(50), 30000, &cal) != NULL);
+}
+
+static void test_calibration_file_check(void)
+{
+	struct pir_calibration cal = { .stuck_ms = 30000, .hold_min_ms = 2000,
+				       .hold_max_ms = 2500, .drops = 3 };
+
+	CHECK(pir_cal_check(&cal) == NULL);
+	cal.stuck_ms = 2500; /* would fault during a normal hold */
+	CHECK(pir_cal_check(&cal) != NULL);
+	cal.stuck_ms = PIR_CAL_STUCK_MAX_MS + 1;
+	CHECK(pir_cal_check(&cal) != NULL);
+	cal.stuck_ms = 30000;
+	cal.hold_min_ms = 0;
+	CHECK(pir_cal_check(&cal) != NULL);
+	cal.hold_min_ms = 2000;
+	cal.drops = 0;
+	CHECK(pir_cal_check(&cal) != NULL);
+}
+
+/* The calibrated stuck limit is what pir_logic then enforces. */
+static void test_calibrated_stuck_limit_is_used(void)
+{
+	struct pir_config c = cfg;
+	struct pir_state s;
+
+	c.stuck_ns = MS(40000);
+	pir_init(&s, &c, false, 0);
+	CHECK(pir_edge(&s, true, MS(1000)) == PIR_NONE);
+	CHECK(pir_tick(&s, MS(1050)) == PIR_DEPOSIT);
+	CHECK(pir_tick(&s, MS(31050)) == PIR_NONE); /* past the 30 s default, still fine */
+	CHECK(pir_tick(&s, MS(41000)) == PIR_STUCK);
+}
+
 int main(void)
 {
 	RUN(test_bounce_burst_is_one_deposit);
@@ -231,6 +316,10 @@ int main(void)
 	RUN(test_pending_drop_is_not_stuck);
 	RUN(test_deadlines);
 	RUN(test_late_tick_still_counts_deposit);
+	RUN(test_calibration_sets_stuck_from_hold);
+	RUN(test_calibration_rejects_a_bad_pir);
+	RUN(test_calibration_file_check);
+	RUN(test_calibrated_stuck_limit_is_used);
 	if (check_failures) {
 		fprintf(stderr, "pir_logic: %d check(s) failed\n", check_failures);
 		return 1;

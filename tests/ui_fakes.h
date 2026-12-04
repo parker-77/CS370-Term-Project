@@ -238,7 +238,24 @@ typedef struct {
     int        show_calls;
     char       control_log[512];  /* "action unit\n" per systemd_control call, in order */
     char       control_fail[64];  /* this unit's control call fails */
+    char       tool_log[512];     /* argv joined by spaces, one line per run_tool call */
+    int        tool_rc;           /* what run_tool returns (-1: could not start it) */
 } fk_machine;
+
+static inline int fk_run_tool(ui_machine *m, char *const argv[], char *err, size_t errlen)
+{
+    fk_machine *f = m->ctx;
+    size_t n = strlen(f->tool_log);
+
+    for (int i = 0; argv[i]; i++) {
+        fk_fmt(f->tool_log + n, sizeof f->tool_log - n, "%s%s", i ? " " : "", argv[i]);
+        n = strlen(f->tool_log);
+    }
+    fk_fmt(f->tool_log + n, sizeof f->tool_log - n, "\n");
+    if (f->tool_rc < 0)
+        fk_fmt(err, errlen, "%s not found (install it, or point --bin-dir at it)", argv[0]);
+    return f->tool_rc;
+}
 
 static inline int fk_control(ui_machine *m, const char *action, const char *unit, char *err, size_t errlen)
 {
@@ -330,6 +347,7 @@ static inline void box_init(box *b, box_opts o)
     b->fm.m.clk_tck = 100;
     b->fm.m.systemd_show = fk_show;
     b->fm.m.systemd_control = fk_control;
+    b->fm.m.run_tool = fk_run_tool;
     b->fm.m.mono_ns = fk_mono;
     b->fm.m.wall_s = fk_wall;
     b->fm.m.ctx = &b->fm;
