@@ -89,7 +89,7 @@ build/bouquetd: $(BOUQUETD_SRC) $(HDRS)
 # Tests are rebuilt every time so a changed CPPFLAGS is honored.
 # $(1) = test name  $(2) = binary suffix  $(3) = extra flags
 define run_test
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
+	$(CC) $(CPPFLAGS) $(FLAGS_$(1)) $(CFLAGS) $(3) $(SRC_$(1)) tests/test_$(1).c -o build/test_$(1)$(2)
 	./build/test_$(1)$(2)
 
 endef
@@ -106,7 +106,7 @@ asan:
 # FUZZ_ITERS is small because valgrind is slow.
 memcheck:
 	@mkdir -p build
-	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
+	$(foreach t,$(TESTS),$(CC) $(CPPFLAGS) $(FLAGS_$(t)) $(CFLAGS) $(SRC_$(t)) tests/test_$(t).c -o build/test_$(t)_vg && \
 		FUZZ_ITERS=60 valgrind -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=all ./build/test_$(t)_vg && ) true
 
 # One-time (needs network): the test image with libsystemd-dev and valgrind.
@@ -204,7 +204,11 @@ help:
 	@echo "docker:  make docker-<any of the above>                  e.g. make docker-asan"
 	@echo "         make docker-image                               build the test image once"
 	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
+	@echo "         sudo make install-ui                            bouquetctl + the LAN page"
 	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
+	@echo "run:     make run                                        build all, run the box here (Ctrl-C stops)"
+	@echo "         sudo bouquetctl start|stop|restart               on the Pi, through systemd"
+	@echo "all commands: COMMANDS.md"
 
 clean:
 	rm -rf build
@@ -314,3 +318,91 @@ soakcheck:
 	@echo "make soakcheck runs on the Pi (Linux, live sensors)"
 	@false
 endif
+
+# ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
+#
+# Outside the supervisor (Design.md, failure row 21), no graded mechanism.
+# Read-only, except bouquetctl start/stop/restart, which only ask systemd. ui/bouquet_web.c is the product's only networking code; the
+# ui_boundary test checks that. The ui tests run in test / asan / memcheck.
+
+DATADIR ?= /var/lib/bouquet
+UI_SRC  := src/log/logrec.c ui/uilog.c ui/uisys.c ui/uimodel.c ui/uitext.c ui/uijson.c ui/uihtml.c
+UI_HDRS := $(wildcard ui/*.h)
+
+SRC_ui_log      := src/log/logrec.c src/log/logstore.c src/log/logboot.c ui/uilog.c
+SRC_ui_sys      := src/log/logrec.c ui/uilog.c ui/uisys.c
+SRC_ui_model    := src/log/logrec.c ui/uilog.c ui/uisys.c ui/uimodel.c
+SRC_ui_cli      := $(UI_SRC) ui/bouquetctl.c
+SRC_ui_web      := $(UI_SRC) ui/bouquet_web.c
+SRC_ui_boundary :=
+FLAGS_ui_cli    := -DUI_NO_MAIN
+FLAGS_ui_web    := -DUI_NO_MAIN
+TESTS           += ui_log ui_sys ui_model ui_cli ui_web ui_boundary
+
+.PHONY: ui install-ui
+
+ifeq ($(shell uname -s),Linux)
+all: ui
+endif
+
+ui: build/bouquetctl build/bouquet_web
+
+build/bouquetctl: $(UI_SRC) ui/bouquetctl.c $(HDRS) $(UI_HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(UI_SRC) ui/bouquetctl.c -o $@
+
+build/bouquet_web: $(UI_SRC) ui/bouquet_web.c $(HDRS) $(UI_HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(UI_SRC) ui/bouquet_web.c -o $@
+
+# sudo make install-ui, then: sudo systemctl enable --now bouquet-ui
+# Also creates group "bouquet" and makes $(DATADIR) setgid bouquet, so the page
+# (a DynamicUser in that group) can read logd's 0640 files. Add yourself to the
+# group (sudo usermod -aG bouquet $$USER) to run bouquetctl without sudo.
+install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
+	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
+	install -m 0755 build/bouquetctl build/bouquet_web "$(DESTDIR)$(BINDIR)/"
+	sed 's|@BINDIR@|$(BINDIR)|g' deploy/bouquet-ui.service > build/bouquet-ui.service
+	install -m 0644 build/bouquet-ui.service "$(DESTDIR)$(UNITDIR)/bouquet-ui.service"
+	@if [ -z "$(DESTDIR)" ]; then \
+		getent group bouquet >/dev/null || groupadd --system bouquet; \
+		if [ -d "$(DATADIR)" ]; then \
+			chgrp bouquet "$(DATADIR)" && chmod g+rxs "$(DATADIR)" && \
+			find "$(DATADIR)" -maxdepth 1 -type f \( -name 'seg-*.log' -o -name boot.state \) \
+				-exec chgrp bouquet {} + -exec chmod g+r {} + ; \
+		else echo "$(DATADIR) does not exist yet: run make install-ui again once it does"; fi; \
+		if command -v systemctl >/dev/null; then systemctl daemon-reload; fi; \
+	fi
+	@echo "installed; start with: sudo systemctl enable --now bouquet-ui (http://<pi>:8370/)"
+
+# ---- run: build everything, then run the whole box in the foreground (Linux) ----
+#
+# make run [RUN_BIND=0.0.0.0] [RUN_PORT=8370] [RUN_DATA=run/data] [RUN_SOCK=...]
+# bouquetd (which starts logd, logicd and, if built, scaled and pird) and the
+# LAN page, from build/, without systemd and without root: the log goes to
+# $(RUN_DATA), the sockets to $(RUN_SOCK) (Linux filesystem: Unix sockets do not
+# work on a Windows drive under WSL). Ctrl-C stops both. Off the Pi the sensor
+# daemons report faults (no hardware). The page reports the core as down since
+# systemd is not running it; `bouquetctl events --data-dir $(RUN_DATA)` reads the log.
+# On the Pi use the units instead: sudo bouquetctl start.
+
+RUN_BIND ?= 127.0.0.1
+RUN_PORT ?= 8370
+RUN_DATA ?= run/data
+RUN_SOCK ?= /tmp/bouquet-run-$(shell id -u)
+COMMA    := ,
+RUN_ONLY := logd,logicd$(if $(GPIO_SRC),$(COMMA)scaled$(COMMA)pird)
+
+.PHONY: run
+
+run: all
+	@mkdir -p "$(RUN_DATA)" "$(RUN_SOCK)"
+	@echo "bouquet box: running $(RUN_ONLY) and the LAN page; Ctrl-C stops everything"
+	@echo "  page: http://$(RUN_BIND):$(RUN_PORT)/   log: $(RUN_DATA)   sockets: $(RUN_SOCK)"
+	@echo "  see events: ./build/bouquetctl events --data-dir $(RUN_DATA)"
+	@core=; web=; \
+	stop() { trap '' INT TERM; kill -TERM $$web $$core 2>/dev/null; wait; exit 0; }; \
+	trap stop INT TERM; \
+	./build/bouquetd --bindir build --rundir "$(RUN_SOCK)" --datadir "$(RUN_DATA)" --only $(RUN_ONLY) & core=$$!; \
+	./build/bouquet_web --bind $(RUN_BIND) --port $(RUN_PORT) --data-dir "$(RUN_DATA)" & web=$$!; \
+	wait

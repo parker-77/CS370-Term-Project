@@ -21,7 +21,9 @@
 
 # Build directories (if build output is not in source tree)
 build/
-dist/   
+dist/
+# make run's log
+run/
 
 # Artifacts
 .DS_Store
