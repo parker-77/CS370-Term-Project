@@ -83,6 +83,11 @@ typedef struct {
 int ui_boot_seconds(const char *proc_root, double *out);
 /* Numbers for one process; false if it is gone. */
 bool ui_read_proc(const char *proc_root, int pid, long clk_tck, ui_proc *out);
+/*
+ * Live (non-zombie) processes named comm. Returns how many; the first goes in
+ * *out (zeroed if none). Used to find a bouquetd that systemd is not running.
+ */
+int ui_find_by_comm(const char *proc_root, const char *comm, long clk_tck, ui_proc *out);
 /* Processes whose parent is ppid, at most max. Returns how many. */
 int ui_children(const char *proc_root, int ppid, long clk_tck, ui_proc *out, int max);
 

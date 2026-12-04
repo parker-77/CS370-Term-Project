@@ -14,9 +14,12 @@ ExecStart=@BINDIR@/bouquet_web --port 8370
 Restart=always
 RestartSec=5
 
-# A throwaway uid that reads the event log through group "bouquet" (make install-ui
-# makes /var/lib/bouquet setgid bouquet, so logd's 0640 files are group-readable).
-DynamicUser=yes
+# A fixed system user (created by make install-ui) that reads the event log through
+# group "bouquet" (make install-ui makes /var/lib/bouquet setgid bouquet, so logd's
+# 0640 files are group-readable). Not DynamicUser=: under it, `systemctl show` fails
+# with "Transport endpoint is not connected" (seen on the Pi, Debian 13); a fixed
+# uid works.
+User=bouquet-ui
 SupplementaryGroups=bouquet
 
 # Handout 10.3: the kernel drops traffic to or from anything but the LAN. The

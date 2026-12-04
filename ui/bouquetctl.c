@@ -88,6 +88,13 @@ typedef struct {
     bool        alerts;
 } args;
 
+/*
+ * nonnull(2): every caller passes a literal. Without it gcc -fsanitize=undefined
+ * adds a fmt == NULL path and -Wformat-overflow fails the build on it.
+ */
+#if defined(__GNUC__)
+__attribute__((nonnull(2)))
+#endif
 static int usage_error(FILE *err, const char *fmt, const char *a, const char *b)
 {
     fputs(USAGE, err);

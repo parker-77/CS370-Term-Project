@@ -357,7 +357,7 @@ build/bouquet_web: $(UI_SRC) ui/bouquet_web.c $(HDRS) $(UI_HDRS)
 
 # sudo make install-ui, then: sudo systemctl enable --now bouquet-ui
 # Also creates group "bouquet" and makes $(DATADIR) setgid bouquet, so the page
-# (a DynamicUser in that group) can read logd's 0640 files. Add yourself to the
+# (user bouquet-ui, created here, in that group) can read logd's 0640 files. Add yourself to the
 # group (sudo usermod -aG bouquet $$USER) to run bouquetctl without sudo.
 install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(UNITDIR)"
@@ -366,6 +366,8 @@ install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
 	install -m 0644 build/bouquet-ui.service "$(DESTDIR)$(UNITDIR)/bouquet-ui.service"
 	@if [ -z "$(DESTDIR)" ]; then \
 		getent group bouquet >/dev/null || groupadd --system bouquet; \
+		getent passwd bouquet-ui >/dev/null || \
+			useradd --system --no-create-home --shell /usr/sbin/nologin -g bouquet bouquet-ui; \
 		if [ -d "$(DATADIR)" ]; then \
 			chgrp bouquet "$(DATADIR)" && chmod g+rxs "$(DATADIR)" && \
 			find "$(DATADIR)" -maxdepth 1 -type f \( -name 'seg-*.log' -o -name boot.state \) \
@@ -382,8 +384,10 @@ install-ui: build/bouquetctl build/bouquet_web deploy/bouquet-ui.service
 # LAN page, from build/, without systemd and without root: the log goes to
 # $(RUN_DATA), the sockets to $(RUN_SOCK) (Linux filesystem: Unix sockets do not
 # work on a Windows drive under WSL). Ctrl-C stops both. Off the Pi the sensor
-# daemons report faults (no hardware). The page reports the core as down since
-# systemd is not running it; `bouquetctl events --data-dir $(RUN_DATA)` reads the log.
+# daemons report faults (no hardware). If bouquet's unit is installed but stopped,
+# the page finds this bouquetd in /proc and reports it as running outside systemd
+# (DEGRADED, daemon states inferred); with no unit installed it reports the core
+# as down. `bouquetctl events --data-dir $(RUN_DATA)` reads the log either way.
 # On the Pi use the units instead: sudo bouquetctl start.
 
 RUN_BIND ?= 127.0.0.1

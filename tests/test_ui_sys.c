@@ -293,6 +293,31 @@ static void test_children_of_a_pid(void)
     fk_rmtree(d);
 }
 
+static void test_find_by_comm(void)
+{
+    char d[64], root[128], zpath[256];
+    ui_proc p;
+
+    fk_tmpdir(d);
+    snprintf(root, sizeof root, "%s/proc", d);
+    fk_proc_init(root, 1000.0);
+    fk_proc_add(root, 999, "sshd", 1, 3.0, 900, 5, 12);
+    CHECK(ui_find_by_comm(root, "bouquetd", 100, &p) == 0);
+    CHECK(p.pid == 0);
+    fk_proc_add(root, 812, "bouquetd", 1, 100.0, 900, 5, 12);
+    CHECK(ui_find_by_comm(root, "bouquetd", 100, &p) == 1);
+    CHECK(p.pid == 812);
+    fk_proc_add(root, 820, "bouquetd", 1, 200.0, 900, 5, 12);
+    CHECK(ui_find_by_comm(root, "bouquetd", 100, &p) == 2);
+    /* a zombie (State Z in stat) is not a running bouquetd */
+    snprintf(zpath, sizeof zpath, "%s/820/stat", root);
+    fk_write_text(zpath, "820 (bouquetd) Z 1 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 20000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n");
+    CHECK(ui_find_by_comm(root, "bouquetd", 100, &p) == 1);
+    CHECK(p.pid == 812);
+    CHECK(ui_find_by_comm("/nonexistent-proc", "bouquetd", 100, &p) == 0);
+    fk_rmtree(d);
+}
+
 static void test_gone_process_is_false(void)
 {
     char d[64], root[128];
@@ -338,6 +363,7 @@ int main(void)
     RUN(test_process_numbers);
     RUN(test_comm_with_spaces_and_parens);
     RUN(test_children_of_a_pid);
+    RUN(test_find_by_comm);
     RUN(test_gone_process_is_false);
     RUN(test_real_proc_self);
     if (check_failures) {

@@ -152,6 +152,37 @@ static bool all_digits(const char *s)
 
 /* ---- core and daemons ---------------------------------------------------- */
 
+/*
+ * systemd has nothing running, but a bouquetd may have been started by hand
+ * (make run). Adopt it only if there is exactly one. Returns true if adopted;
+ * with several it leaves a reason in core->why and returns false.
+ */
+static bool adopt_manual(ui_core *core, ui_machine *m, const char *unit)
+{
+    ui_proc p;
+    double up;
+    int n = ui_find_by_comm(m->proc_root, "bouquetd", m->clk_tck, &p);
+
+    if (n > 1) {
+        ui_fmt(core->why, sizeof core->why,
+               "%s is inactive and %d bouquetd processes are running: cannot tell which one to report",
+               unit, n);
+        return false;
+    }
+    if (n < 1)
+        return false;
+    core->state = "UP";
+    core->manual = true;
+    core->main_pid = p.pid;
+    if (ui_boot_seconds(m->proc_root, &up) == 0 && up > p.start_s)
+        core->for_s = up - p.start_s;
+    ui_fmt(core->why, sizeof core->why,
+           "bouquetd (pid %d) is running outside systemd: daemon states are inferred from /proc "
+           "and nothing restarts it",
+           p.pid);
+    return true;
+}
+
 static void core_state(ui_core *core, ui_machine *m, const char *unit, uint64_t now_mono_ns)
 {
     ui_show p;
@@ -192,10 +223,13 @@ static void core_state(ui_core *core, ui_machine *m, const char *unit, uint64_t 
     } else if (strcmp(p.active, "activating") == 0 && strncmp(p.sub, "start", 5) == 0) {
         core->state = "STARTING";
         ui_fmt(core->why, sizeof core->why, "bouquetd is starting");
+    } else if (strcmp(p.active, "inactive") == 0 && core->main_pid <= 0 && adopt_manual(core, m, unit)) {
+        /* adopted: state, pid and why are set */
     } else {
         core->state = "DOWN";
-        ui_fmt(core->why, sizeof core->why, "%s is %s (%s): nothing is watching the box", unit,
-                 p.active, p.sub);
+        if (core->why[0] == '\0')
+            ui_fmt(core->why, sizeof core->why, "%s is %s (%s): nothing is watching the box", unit,
+                     p.active, p.sub);
     }
 }
 
@@ -250,6 +284,10 @@ static void daemon_rows(ui_snapshot *s, ui_machine *m, ui_proc *procs, int *npro
     } else if (strcmp(core->state, "DOWN") == 0) {
         for (int i = 0; i < UI_N_DAEMONS; i++)
             states[i] = "down";
+    } else if (core->manual) {
+        /* no STATUS= without systemd: all /proc can say is whether the child exists */
+        for (int i = 0; i < UI_N_DAEMONS; i++)
+            states[i] = find_proc(procs, *nprocs, UI_DAEMONS[i]) ? "up" : "off";
     } else if (!ui_parse_status_text(core->status_text, states)) {
         for (int i = 0; i < UI_N_DAEMONS; i++)
             states[i] = "unknown"; /* bouquetd has not sent STATUS= yet */
@@ -523,7 +561,7 @@ static void overall(ui_snapshot *s)
         add_reason(s, "%s%s", s->core.why, "");
         return;
     }
-    if (strcmp(s->core.state, "STARTING") == 0)
+    if (strcmp(s->core.state, "STARTING") == 0 || s->core.manual)
         add_reason(s, "%s%s", s->core.why, "");
     for (int i = 0; i < UI_N_DAEMONS; i++)
         if (strcmp(s->daemons[i].state, "up") != 0 && strcmp(s->daemons[i].state, "off") != 0)

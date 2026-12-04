@@ -66,6 +66,7 @@ typedef struct {
     char        unit[128];
     const char *state;             /* UP STARTING DOWN UNKNOWN */
     char        error[UI_ERR_MAX]; /* "" unless systemctl could not be asked */
+    bool        manual;            /* bouquetd runs outside systemd (make run): found in /proc */
     bool        has_show;          /* active_state, sub_state, status_text came from systemctl */
     char        active_state[64];
     char        sub_state[64];
