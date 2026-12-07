@@ -206,6 +206,7 @@ help:
 	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
 	@echo "         sudo make install-ui                            bouquetctl + the LAN page"
 	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
+	@echo "         make soak48 [SOAK48_SECS=172800] [SOAK48_OUT=soak48] (installed box; evidence in soak48/)"
 	@echo "run:     make run                                        build all, run the box here (Ctrl-C stops)"
 	@echo "         sudo bouquetctl start|stop|restart               on the Pi, through systemd"
 	@echo "all commands: COMMANDS.md"
@@ -317,6 +318,33 @@ soakcheck: build/bouquetd build/logd build/logicd build/pird build/scaled
 else
 soakcheck:
 	@echo "make soakcheck runs on the Pi (Linux, live sensors)"
+	@false
+endif
+
+# make soak48 [SOAK48_SECS=172800] [SOAK48_OUT=soak48]: the 48 h soak on the
+# INSTALLED box (sudo make install install-ui first), recorded as evidence in
+# $(SOAK48_OUT)/: logd's raw log byte-for-byte, readable copies, the journal and a
+# PASS/FAIL summary. Runs under systemd-run so it outlives the SSH session; asks
+# for sudo once. Dry run: make soak48 SOAK48_SECS=900 SOAK48_OUT=build/soak48-dry
+
+SOAK48_SECS ?= 172800
+SOAK48_OUT  ?= soak48
+
+.PHONY: soak48
+
+ifeq ($(shell uname -s),Linux)
+soak48: build/bouquetd build/logd build/logicd build/pird build/scaled build/bouquetctl
+	sudo systemd-run --unit=bouquet-soak48 --collect -p WorkingDirectory="$(CURDIR)" \
+		-E SOAK_SECS=$(SOAK48_SECS) -E SOAK_OUT="$(abspath $(SOAK48_OUT))" \
+		-E SOAK_USER="$$(id -un)" -E BINDIR="$(BINDIR)" \
+		/bin/bash "$(CURDIR)/tools/soak48.sh" "$(CURDIR)/build"
+	@echo "soak48 running in the background as bouquet-soak48 ($(SOAK48_SECS) s)"
+	@echo "  follow:  journalctl -u bouquet-soak48 -f"
+	@echo "  result:  $(SOAK48_OUT)/summary.txt when it finishes"
+	@echo "  abort:   sudo systemctl stop bouquet-soak48"
+else
+soak48:
+	@echo "make soak48 runs on the Pi (Linux, installed bouquetd.service)"
 	@false
 endif
 
