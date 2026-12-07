@@ -207,15 +207,13 @@ ext4's journal keeps the file system structure consistent after power loss. It d
 |---|---|---|---|---|
 |1| **Deposit detection (PIR go/no-go)** | Decides the payment sensor | 50 bills and 50 coins, dropped and slid in; false triggers logged in a closed box during day, night, and sun | ≥ 95% detected and < 1 false trigger/day, otherwise switch to IR break-beam |
 |2| **Verdict accuracy (confusion matrix)** | Directly tests the main risk: making the system hard to game | Scripted honest, theft, pay-first, multi-item, and put-back scenarios | 0 false UNPAID in honest runs; ≥ 90% of thefts detected |
-|3| **End-to-end latency (UNPAID → speaker)**, once `alarmd` is built | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall | p99 < 100 ms; a disk stall adds no delay |
-|4| **Interrupt-driven vs. polling (idle CPU, wakeups)** | Evidence for mechanism B | Idle CPU and wakeups/s for `pird` vs. `pird --poll` | Near 0% idle CPU; ≥ 10× fewer wakeups than polling |
-|5| **Child crash/hang recovery** | Evidence for mechanism E (the supervisor) | `kill -9` and `SIGSTOP` each child 100 times | Healthy again < 5 s; hang detected < 15 s; 0 decisions lost; fd count flat; 0 zombies |
+|3| **End-to-end latency (UNPAID → speaker)** | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall | p99 < 100 ms; a disk stall adds no delay |
+|4| **Interrupt-driven vs. polling (idle CPU, wakeups)** | Evidence for mechanism 1 (interrupt-driven I/O) | Idle CPU and wakeups/s for `pird` vs. a polling build | Near 0% idle CPU; ≥ 10× fewer wakeups than polling |
+|5| **Child crash/hang recovery** | Evidence for mechanism 2 (the supervisor) | `kill -9` and `SIGSTOP` each child 100 times | Healthy again < 5 s; hang detected < 15 s; 0 decisions lost; fd count flat; 0 zombies |
 |6| **Sensor faults** | Confirms faults are never treated as theft | Unplug the HX711, hold the PIR line high, toggle an input rapidly | `SENSOR_FAULT` within 2 s; never UNPAID or alarm; log growth stays bounded |
 |7| **Startup time** | Hard constraint: heartbeat within 60 s | Boot → `READY=1` over 20 boots | < 60 s |
 |8| **Power loss mid-write** | Durability | Pull power 20 times during activity; damage log files in tests (truncate, bit flips, injected sync errors) | 0 acknowledged decisions lost; damaged records detected and handled correctly |
 |9| **48 h soak (memory/fd stability, write budget)** | Longevity | Sample memory and fd count per process; measure bytes written per day | Memory and fd count flat; ≤ 33 MB/day written; 0 sanitizer errors |
-|10| **HX711 pulse timing: `SCHED_FIFO` vs. default scheduler** | Evidence for mechanism C | `scaled --raw` reports the longest clock pulse per reading; run with and without real-time scheduling, idle and under a CPU/I/O stress load | Under load with `SCHED_FIFO`: no pulse over 60 µs and < 0.1% discarded readings; report the default scheduler's rate beside it |
-
 ## Ownership
 
 Jordan will primarily own all things hardware. He will be responsible for the Raspberry Pi itself with a focus on sensor pipelines, low level configuration (systemd, SSH, etc.), and real-world measurements. This will also include logic for the sensor and actuator processes (`pird`, `scaled`, `alarmd`).
@@ -251,7 +249,7 @@ What the Oct 22 version got wrong, or what changed once we met the hardware:
 - **Payment sensor:** the M2 failure table and substitutions still described an IR break-beam. We built the deposit sensor as a PIR inside the cash box. Rows 5–8 and the substitutions now describe the PIR; evaluation #1 still decides whether to switch.
 - **PIR fault rule:** "beam broken over 2 s" became "PIR active over 30 s". A PIR holds its output for seconds after any motion, so a 2 s limit would have flagged normal deposits as faults.
 - **PIR ground:** the PIR's ground pin sits on GPIO10, which must be driven low at boot (`gpio=10=op,dl` in `config.txt`). M2 didn't know about this. The README covers it.
-- **A third and fourth mechanism:** `scaled` now runs under `SCHED_FIFO` with locked memory (C), because the HX711's 60 µs pulse limit proved tight. Evaluation #10 measures it. The crash-safe log (D) was already designed and is now built.
+- **A third and fourth mechanism:** `scaled` now runs under `SCHED_FIFO` with locked memory (C), because the HX711's 60 µs pulse limit proved tight. The crash-safe log (D) was already designed and is now built.
 - **Names:** the M2 table used placeholder names (`hub`, `scale_reader`, `beam_reader`, `supervisor`). They are now the real daemons: `logicd`, `scaled`, `pird`, `bouquetd`.
 - **Log rotation:** "rotate and compress" became fixed-size segments where the oldest is deleted at the cap, which never rewrites a record in place.
 - **Interface:** the status page and `bouquetctl` are written in C (an earlier draft was Python) and run outside the supervisor as `bouquet-ui.service`.
