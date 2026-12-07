@@ -618,47 +618,74 @@ check_fault_logd() {
 
 # ---- staged trials (evaluation: verdict accuracy) ----------------------------
 #
-# SOAK_TRIALS (e.g. "PAID UNPAID PAID") must appear, in order, among the
-# decision records in RECS. Extras are listed, not failed. Writes $1
-# (trials.txt) and sets TRIALS_TABLE.
+# Aligns SOAK_TRIALS (e.g. "PAID UNPAID PAID") with the decision records in RECS
+# by edit distance: each logged decision is a correct trial, a misclassified
+# trial (wanted PAID, logged UNPAID), or an extra; a trial with no decision is
+# missed. The trials have no stated times, so the alignment is by order alone:
+# when several alignments cost the same, which trial counts as "missed" and which
+# as "misclassified" is a tie-break (match, then misclassified, then extra).
+# PASS only if every trial is logged correctly. Writes $1 (trials.txt) and sets
+# TRIALS_TABLE (a confusion table: expected rows, logged columns).
 check_trials() {
-    local out=$1 res
-    res=$(awk -F'\t' -v want="${SOAK_TRIALS:-PAID UNPAID PAID}" -v phases="${PHASES:-/dev/null}" '
+    local out=$1 res correct n subs miss extra sublist
+    res=$(awk -F'\t' -v want="${SOAK_TRIALS:-PAID UNPAID PAID}" -v phases="${PHASES:-/dev/null}" -v out="$out" '
         BEGIN {
-            OFS = "\t"; n = split(want, w, " "); i = 1
-            while ((getline row < phases) > 0) { split(row, p, "\t"); np++; s[np] = p[1]; e[np] = p[2]; k[np] = p[3] }
-            print "wall_s", "decision", "grams", "phase", "match" > "/dev/stderr"
+            OFS = "\t"; n = split(want, E, " ")
+            while ((getline row < phases) > 0) { split(row, p, "\t"); np++; ps[np] = p[1]; pe[np] = p[2]; pk[np] = p[3] }
         }
         $2 == "PAID" || $2 == "UNPAID" || $2 == "UNKNOWN" || $2 == "DONATION" {
-            ph = "none"
-            for (j = 1; j <= np; j++) if ($1 >= s[j] && $1 < e[j]) { ph = k[j]; break }
-            if (i <= n && $2 == w[i]) { tag = "expected #" i; got[w[i]]++; i++ }
-            else { tag = "extra"; extra[$2]++; nx++ }
-            print $1, $2, $3, ph, tag > "/dev/stderr"
+            m++; O[m] = $2; W[m] = $1; G[m] = $3; PH[m] = "none"
+            for (j = 1; j <= np; j++) if ($1 >= ps[j] && $1 < pe[j]) { PH[m] = pk[j]; break }
         }
         END {
-            for (j = 1; j <= n; j++) nexp[w[j]]++
-            printf "MATCHED %d %d %s\n", i - 1, n, (i <= n) ? w[i] " (expected #" i ")" : "-"
-            printf "%-9s %8s %9s %6s\n", "decision", "expected", "confirmed", "extra"
-            split("PAID UNPAID UNKNOWN DONATION", t, " ")
-            for (j = 1; j <= 4; j++)
-                if (nexp[t[j]] || extra[t[j]])
-                    printf "%-9s %8d %9d %6d\n", t[j], nexp[t[j]], got[t[j]], extra[t[j]]
-            printf "EXTRAS %d\n", nx
-        }' "$RECS" 2>"$out")
-    local m k n first extras
-    read -r _ k n first <<<"$(grep '^MATCHED' <<<"$res")"
-    extras=$(sed -n 's/^EXTRAS //p' <<<"$res")
-    TRIALS_TABLE=$(grep -vE '^(MATCHED|EXTRAS) ' <<<"$res")
-    if ((k == n)); then
-        pass "accuracy: $k/$n expected decisions (${SOAK_TRIALS:-PAID UNPAID PAID}) confirmed in order; $extras extra decision(s)"
+            for (i = 0; i <= n; i++) D[i, 0] = i
+            for (j = 0; j <= m; j++) D[0, j] = j
+            for (i = 1; i <= n; i++)
+                for (j = 1; j <= m; j++) {
+                    c = D[i - 1, j - 1] + (E[i] != O[j])
+                    if (D[i - 1, j] + 1 < c) c = D[i - 1, j] + 1
+                    if (D[i, j - 1] + 1 < c) c = D[i, j - 1] + 1
+                    D[i, j] = c
+                }
+            # Backtrack: match, then substitution, then extra, then missed.
+            i = n; j = m; k = 0
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && E[i] == O[j] && D[i, j] == D[i - 1, j - 1]) {
+                    L[++k] = W[j] OFS O[j] OFS G[j] OFS PH[j] OFS "expected #" i ", correct"
+                    ok++; conf[E[i], O[j]]++; i--; j--
+                } else if (i > 0 && j > 0 && D[i, j] == D[i - 1, j - 1] + 1) {
+                    L[++k] = W[j] OFS O[j] OFS G[j] OFS PH[j] OFS "expected #" i " (wanted " E[i] "), logged " O[j]
+                    nsub++; conf[E[i], O[j]]++; sublist[E[i] "->" O[j]]++; i--; j--
+                } else if (j > 0 && D[i, j] == D[i, j - 1] + 1) {
+                    L[++k] = W[j] OFS O[j] OFS G[j] OFS PH[j] OFS "extra"
+                    ext++; extra[O[j]]++; j--
+                } else {
+                    L[++k] = "-" OFS "-" OFS "-" OFS "-" OFS "expected #" i " (wanted " E[i] "), missed"
+                    mis++; conf[E[i], "missed"]++; i--
+                }
+            }
+            print "wall_s", "decision", "grams", "phase", "alignment" > out
+            for (x = k; x >= 1; x--) print L[x] > out
+            s = ""
+            for (x in sublist) s = s (s == "" ? "" : ", ") x " x" sublist[x]
+            printf "RESULT %d %d %d %d %d %s\n", ok, n, nsub, mis, ext, (s == "" ? "-" : s)
+            split("PAID UNPAID UNKNOWN DONATION", T, " ")
+            printf "%-17s %6s %7s %8s %9s %7s\n", "expected \\ logged", "PAID", "UNPAID", "UNKNOWN", "DONATION", "missed"
+            for (a = 1; a <= 4; a++) {
+                row = 0; for (x = 1; x <= n; x++) if (E[x] == T[a]) row++
+                if (!row) continue
+                printf "%-17s %6d %7d %8d %9d %7d\n", T[a] " (" row ")", conf[T[a], "PAID"], conf[T[a], "UNPAID"], \
+                    conf[T[a], "UNKNOWN"], conf[T[a], "DONATION"], conf[T[a], "missed"]
+            }
+            printf "%-17s %6d %7d %8d %9d %7s\n", "extra (no trial)", extra["PAID"], extra["UNPAID"], extra["UNKNOWN"], extra["DONATION"], "-"
+        }' "$RECS")
+    read -r _ correct n subs miss extra sublist <<<"$(grep '^RESULT ' <<<"$res")"
+    TRIALS_TABLE=$(grep -v '^RESULT ' <<<"$res")
+    if ((correct == n)); then
+        pass "accuracy: $correct/$n staged trials (${SOAK_TRIALS:-PAID UNPAID PAID}) logged correctly, in order; $extra extra decision(s)"
     else
-        fail "accuracy: matched $k/$n expected decisions in order; never saw $first"
+        [ "$sublist" = - ] && sublist="" || sublist=" ($sublist)"
+        fail "accuracy: $correct/$n staged trials logged correctly; $subs misclassified$sublist, $miss missed; $extra extra"
     fi
-    m=$(awk -F'\t' 'NR > 1 && $5 ~ /^expected/' "$out")
-    evidence "$m"
-    if ((extras > 0)); then
-        echo "note  extra decisions (not part of the staged trials):" | tee -a "$SUM"
-        awk -F'\t' 'NR > 1 && $5 == "extra"' "$out" | sed 's/^/        /' | tee -a "$SUM"
-    fi
+    evidence "$(awk -F'\t' 'NR > 1 && $5 !~ /correct$/' "$out")"
 }

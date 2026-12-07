@@ -25,7 +25,7 @@
 #   latency.tsv     one latency sample per row: epoch phase metric type ms
 #   footprint.tsv   CPU % and RSS per sample, tagged with phase and steady state
 #   plots/          rss.svg, cpu.svg, latency.svg (tools/plot_soak.py)
-#   trials.txt      every decision record, tagged as an expected trial or extra
+#   trials.txt      every decision record aligned with the staged trials: correct, misclassified, missed or extra
 #   faults-report.md  per injected kill: what, when, what the system did, log excerpt
 #   summary.txt     PASS/FAIL per check, with the lines that prove it
 #
@@ -544,7 +544,7 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     echo "CPU phases (start end kind busy%):"
     sed 's/^/  /' "$PHASES"
     echo
-    echo "verdict accuracy against the staged trials ($SOAK_TRIALS), in order (trials.txt):"
+    echo "verdict accuracy: staged trials ($SOAK_TRIALS) aligned with the logged decisions by order (trials.txt):"
     printf '%s\n' "$TRIALS_TABLE"
     echo
     echo "faults injected (what the system did, with log excerpts: faults-report.md):"
