@@ -65,6 +65,8 @@ static void test_bad_usage_exits_3(void)
     CHECK(run_args("--storm-max", "16") == 3);   /* beyond the restart ring */
     CHECK(run_args("--backoff-cap-ms", "10") == 3);  /* cap below the default base */
     CHECK(run_args("--bindir", NULL) == 3);       /* flag without a value */
+    CHECK(run_args("--heartbeat-log-ms", "0") == 3);
+    CHECK(run_args("--heartbeat-log-ms", "abc") == 3);
 }
 
 /* ---- 1. start-up, READY, WATCHDOG, STATUS --------------------------------- */
@@ -116,6 +118,89 @@ static void test_startup_ready_watchdog(void)
     CHECK(exited_with(env_wait_exit(&e, 10000), 0));
     notify_pump(&e);
     CHECK(e.n_stopping == 1);
+    finish(&e);
+}
+
+/* ---- 1b. timestamped startup line and the heartbeat log ------------------ */
+
+/* Lines of t containing every needle (NULL-terminated), counted. */
+static int lines_with(const char *t, const char *const needles[])
+{
+    int n = 0;
+
+    for (const char *line = t; line && *line;) {
+        const char *end = strchr(line, '\n');
+        size_t len = end ? (size_t)(end - line) : strlen(line);
+        char buf[1024];
+        bool all = true;
+
+        if (len >= sizeof buf)
+            len = sizeof buf - 1;
+        memcpy(buf, line, len);
+        buf[len] = '\0';
+        for (int i = 0; needles[i]; i++)
+            if (!strstr(buf, needles[i]))
+                all = false;
+        n += all;
+        line = end ? end + 1 : NULL;
+    }
+    return n;
+}
+
+static int err_lines_with(const senv *e, const char *const needles[])
+{
+    char *t = err_text(e);
+    int n = t ? lines_with(t, needles) : 0;
+
+    free(t);
+    return n;
+}
+
+static void test_startup_line_and_heartbeat_log(void)
+{
+    senv e;
+    startopts so = { .extra = { "--heartbeat-log-ms", "200" } };
+    int old, now_pid;
+    char who[64];
+
+    env_make(&e, fakechild_bin, NULL);
+    env_start(&e, bouquetd_bin, &so);
+    CHECK(wait_all_up(&e, 5000));
+    CHECK(WAIT_FOR(err_count(&e, "INFO supervisor: startup: ready ") == 1, 3000));
+    {
+        const char *const want[] = { "startup: ready ", " s after start, wall ", "logd pid ",
+                                     "logicd pid ", NULL };
+        CHECK(err_lines_with(&e, want) == 1);
+    }
+
+    /* every process, every beat: liveness and an RSS read from /proc */
+    nap_pump(900);
+    {
+        const char *const self[] = { "heartbeat: bouquetd pid ", " up for ", " kB", NULL };
+        CHECK(err_lines_with(&e, self) >= 3);
+        for (int i = 0; i < CH_COUNT; i++) {
+            char name[48];
+            snprintf(name, sizeof name, "heartbeat: %s pid ", kNames[i]);
+            const char *const want[] = { name, " last beat ", ", rss ", " kB, restarts 0", NULL };
+            CHECK(err_lines_with(&e, want) >= 3);
+        }
+        CHECK(err_count(&e, "rss ?") == 0);
+    }
+
+    /* a restart shows in the next heartbeat of the new pid */
+    old = ev_last_pid(&e, "scaled");
+    kill(old, SIGKILL);
+    CHECK(WAIT_FOR(ev_last_pid(&e, "scaled") != old && up_now(&e, "scaled"), 5000));
+    now_pid = ev_last_pid(&e, "scaled");
+    snprintf(who, sizeof who, "heartbeat: scaled pid %d up for ", now_pid);
+    {
+        const char *const want[] = { who, "restarts 1", NULL };
+        CHECK(WAIT_FOR(err_lines_with(&e, want) >= 1, 2000));
+    }
+    CHECK(err_count(&e, "startup: ready ") == 1); /* once, not per restart */
+
+    kill(e.pid, SIGTERM);
+    CHECK(exited_with(env_wait_exit(&e, 10000), 0));
     finish(&e);
 }
 
@@ -591,6 +676,7 @@ int main(int argc, char **argv)
 
     RUN(test_bad_usage_exits_3);
     RUN(test_startup_ready_watchdog);
+    RUN(test_startup_line_and_heartbeat_log);
     RUN(test_ready_after_grace_when_logicd_never_comes_up);
     RUN(test_kill9_each_child_recovers_without_leaks);
     RUN(test_sigstop_each_child_is_replaced);

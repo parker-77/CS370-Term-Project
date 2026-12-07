@@ -19,10 +19,12 @@
 #   log-health.json damaged records, gaps, recoveries in raw/
 #   faults.txt      what was killed and when     samples.tsv  RSS, fds, bytes written
 #   meta.txt        commit, binaries' sha256, host, where the old log was moved
+#   heartbeats.txt  the startup line and every heartbeat line, from journal.log
 #   summary.txt     PASS/FAIL per check, with the lines that prove it
 #
 # Environment: SOAK_SECS (default 172800), SOAK_OUT, SOAK_USER (owner of the
-# output), BINDIR (where make install put the binaries, default /usr/local/bin).
+# output), BINDIR (where make install put the binaries, default /usr/local/bin),
+# SOAK_HB_SECS (the heartbeat log interval the binaries were built with, 3600).
 # Exit: 0 all checks pass, 1 a check failed, 2 could not run.
 
 set -u
@@ -33,6 +35,7 @@ SOAK_SECS=${SOAK_SECS:-172800}
 OUT=${SOAK_OUT:-$ROOT/soak48}
 SOAK_USER=${SOAK_USER:-}
 BINDIR=${BINDIR:-/usr/local/bin}
+SOAK_HB_SECS=${SOAK_HB_SECS:-3600}
 SOAK_NAME=soak48
 UNIT=bouquetd.service
 SAMPLE_SECS=60
@@ -50,6 +53,85 @@ die() {
 
 main_pid() {
     systemctl show -p MainPID --value "$UNIT"
+}
+
+# Epoch seconds of a journal.log line (short-iso-precise: the first field).
+line_epoch() {
+    date -d "${1%% *}" +%s 2>/dev/null
+}
+
+# The timestamped startup line, then heartbeat log lines at least every
+# SOAK_HB_SECS (+60 s slack) from startup to the stop: bouquetd's liveness and
+# RSS per process, logicd's cumulative counts (Design.md row 19). Sets HB_TABLE.
+check_startup_and_heartbeats() {
+    local limit=$((SOAK_HB_SECS + 60)) line t prev worst n beats who label bad
+    local hb="$OUT/heartbeats.txt"
+    local startup_epoch=$START
+
+    grep -E 'supervisor: (startup|heartbeat): |logicd: heartbeat: ' "$LOG" >"$hb"
+    line=$(grep -m1 'supervisor: startup: ready ' "$LOG")
+    if [ -n "$line" ]; then
+        pass "timestamped startup at ${line%% *}"
+        evidence "$line"
+        startup_epoch=$(line_epoch "$line")
+        startup_epoch=${startup_epoch:-$START}
+    else
+        fail "no 'supervisor: startup:' line"
+    fi
+
+    beats=0
+    for who in 'supervisor: heartbeat: bouquetd pid ' 'logicd: heartbeat: '; do
+        label=${who%%:*}
+        [ "$label" = supervisor ] && label=bouquetd
+        prev=$startup_epoch worst=0 n=0
+        while IFS= read -r line; do
+            t=$(line_epoch "$line")
+            [ -n "$t" ] || continue
+            ((t - prev > worst)) && worst=$((t - prev))
+            prev=$t
+            n=$((n + 1))
+        done < <(grep -F "$who" "$hb")
+        ((STOP_EPOCH - prev > worst)) && worst=$((STOP_EPOCH - prev))
+        [ "$label" = bouquetd ] && beats=$n
+        if ((n > 0 && worst <= limit)); then
+            pass "$label heartbeat: $n lines, longest gap ${worst} s (limit ${limit} s) from startup to stop"
+        else
+            fail "$label heartbeat: $n lines, longest gap ${worst} s (limit ${limit} s)"
+        fi
+    done
+
+    # Every bouquetd beat covers every child, with an RSS; never OFFLINE.
+    bad=""
+    for who in logd logicd scaled pird; do
+        n=$(grep -c "supervisor: heartbeat: $who " "$hb")
+        ((n == beats)) || bad="$bad $who:$n/$beats-lines"
+    done
+    if grep -qE 'supervisor: heartbeat: [a-z]+ (OFFLINE|pid [0-9]+ up for .*rss [?])' "$hb"; then
+        bad="$bad OFFLINE-or-unread-RSS"
+    fi
+    if [ -z "$bad" ]; then
+        pass "every heartbeat reports every process alive with its RSS"
+    else
+        fail "heartbeats incomplete:$bad"
+        evidence "$(grep -E 'OFFLINE|rss [?]' "$hb")"
+    fi
+    n=$(grep -cE 'supervisor: heartbeat: [a-z]+ (pid [0-9]+ starting|restarting)' "$hb")
+    ((n > 0)) && echo "note  $n heartbeat line(s) caught a child starting or restarting (startup, the injected kills)" | tee -a "$SUM"
+
+    HB_TABLE=$(awk '
+        match($0, /supervisor: heartbeat: [a-z]+ pid [0-9]+ .*rss [0-9]+ kB/) {
+            split(substr($0, RSTART), w, " ")
+            name = w[3]
+            match($0, /rss [0-9]+ kB/)
+            kb = substr($0, RSTART + 4, RLENGTH - 7) + 0
+            if (!(name in first)) { first[name] = kb; order[++n] = name }
+            last[name] = kb
+        }
+        END {
+            printf "%-9s %12s %12s\n", "process", "rss_kb@first", "rss_kb@last"
+            for (i = 1; i <= n; i++) printf "%-9s %12d %12d\n", order[i], first[order[i]], last[order[i]]
+        }' "$hb")
+    HB_LAST=$(grep -F 'logicd: heartbeat: ' "$hb" | tail -n1 | sed 's/.*logicd: heartbeat: //')
 }
 
 # ---- preflight: nothing is changed until all of this passes -----------------
@@ -193,6 +275,7 @@ done
 sample
 NRESTARTS1=$(systemctl show -p NRestarts --value "$UNIT")
 STOP_LINE=$(wc -l <"$LOG")
+STOP_EPOCH=$EPOCHSECONDS
 echo "soak48: stopping the core"
 "$CTL" stop core
 STOP_RC=$?
@@ -246,6 +329,7 @@ fi
 
 check_faults
 check_no_loss
+check_startup_and_heartbeats
 
 if ((STOP_RC == 0)) && [ "$RESULT" = success ]; then
     pass "the core stopped cleanly (systemd Result=$RESULT)"
@@ -340,6 +424,11 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     printf '%s\n' "$TABLE"
     echo
     echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, Design.md evaluation #9)"
+    echo
+    echo "RSS from the heartbeat log (every ${SOAK_HB_SECS} s):"
+    printf '%s\n' "$HB_TABLE"
+    echo
+    echo "logicd's counts at its last heartbeat: ${HB_LAST:-none}"
     echo
     echo "faults injected:"
     sed 's/^/  /' "$FAULTS"

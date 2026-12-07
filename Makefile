@@ -5,6 +5,11 @@ override CPPFLAGS += -Iconfig -D_POSIX_C_SOURCE=200809L
 ifeq ($(shell uname -s),Darwin)
 override CPPFLAGS += -D_DARWIN_C_SOURCE
 endif
+# make HEARTBEAT_LOG_MS=N: bouquetd and logicd log their heartbeat every N ms
+# instead of hourly (soak dry runs). Run make clean first: objects don't track it.
+ifdef HEARTBEAT_LOG_MS
+override CPPFLAGS += -DSUP_HEARTBEAT_LOG_MS=$(HEARTBEAT_LOG_MS) -DLOGICD_HEARTBEAT_LOG_MS=$(HEARTBEAT_LOG_MS)
+endif
 
 SAN := -O1 -fsanitize=undefined -fno-omit-frame-pointer
 
@@ -337,6 +342,7 @@ soak48: build/bouquetd build/logd build/logicd build/pird build/scaled build/bou
 	sudo systemd-run --unit=bouquet-soak48 --collect -p WorkingDirectory="$(CURDIR)" \
 		-E SOAK_SECS=$(SOAK48_SECS) -E SOAK_OUT="$(abspath $(SOAK48_OUT))" \
 		-E SOAK_USER="$$(id -un)" -E BINDIR="$(BINDIR)" \
+		-E SOAK_HB_SECS=$(if $(HEARTBEAT_LOG_MS),$$(( $(HEARTBEAT_LOG_MS) / 1000 )),3600) \
 		/bin/bash "$(CURDIR)/tools/soak48.sh" "$(CURDIR)/build"
 	@echo "soak48 running in the background as bouquet-soak48 ($(SOAK48_SECS) s)"
 	@echo "  follow:  journalctl -u bouquet-soak48 -f"

@@ -11,6 +11,15 @@
 #define LOGICD_HEARTBEAT_MS 1000
 #endif
 
+/*
+ * Heartbeat LOG line: cumulative event and verdict counts since logicd started
+ * (Design.md row 19). Not the 1 s heartbeat pipe above. The flag
+ * --heartbeat-log-ms overrides it; so does make HEARTBEAT_LOG_MS=N.
+ */
+#ifndef LOGICD_HEARTBEAT_LOG_MS
+#define LOGICD_HEARTBEAT_LOG_MS 3600000
+#endif
+
 /* Sensor connections held at once: pird, scaled, and room for one reconnecting. */
 #ifndef LOGICD_MAX_CONNS
 #define LOGICD_MAX_CONNS 4

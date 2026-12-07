@@ -142,6 +142,89 @@ static void scenario_full_flow(void)
     }
 }
 
+/* The newest "logicd: heartbeat:" line in proc.err, or "" if there is none. */
+static void last_heartbeat(const env *e, char *out, size_t n)
+{
+    char path[200];
+    size_t len;
+    unsigned char *b;
+    char *text;
+    const char *last = NULL;
+
+    out[0] = '\0';
+    snprintf(path, sizeof path, "%s/proc.err", e->dir);
+    b = read_file(path, &len);
+    text = malloc(len + 1);
+    CHECK(text != NULL);
+    if (!text) {
+        free(b);
+        return;
+    }
+    memcpy(text, b, len);
+    text[len] = '\0';
+    free(b);
+    for (const char *q = text; (q = strstr(q, "logicd: heartbeat: ")) != NULL; q++)
+        last = q;
+    if (last) {
+        size_t k = strcspn(last, "\n");
+        if (k >= n)
+            k = n - 1;
+        memcpy(out, last, k);
+        out[k] = '\0';
+    }
+    free(text);
+}
+
+/* The hourly heartbeat log line, shortened: liveness and cumulative counts. */
+static void scenario_heartbeat_counts(void)
+{
+    rig r;
+    sensor pird, scaled;
+    char err[200], hb[1024];
+
+    r.before = failures;
+    env_make(&r.e);
+    start_logd(&r);
+    snprintf(err, sizeof err, "%s/proc.err", r.e.dir);
+    const char *argv[] = { logicd_bin, "--sock", r.e.logicd_sock, "--logd-sock", r.e.logd_sock,
+                           "--window-ms", "400", "--pre-window-ms", "300",
+                           "--heartbeat-log-ms", "200", NULL };
+    proc_spawn(&r.logicd, err, argv);
+    nap_ms(500);
+
+    sensor_connect(&pird, r.e.logicd_sock, SM_SRC_PIRD);
+    sensor_connect(&scaled, r.e.logicd_sock, SM_SRC_SCALED);
+    ready(&pird);
+    ready(&scaled);
+    nap_ms(100);
+    take(&scaled, 450);
+    nap_ms(50);
+    sensor_send(&pird, SM_DEPOSIT, 85);
+    CHECK(wait_decisions(&r.e, 1, 5000));
+    nap_ms(600); /* at least two more beats */
+
+    last_heartbeat(&r.e, hb, sizeof hb);
+    CHECK(strstr(hb, "logd connected, 0 unacked") != NULL);
+    CHECK(strstr(hb, "pird OK, scaled OK") != NULL);
+    CHECK(strstr(hb, "deposits 1,") != NULL);
+    CHECK(strstr(hb, "weight removed 1 (-450 g)") != NULL);
+    CHECK(strstr(hb, "weight added 0 (+0 g)") != NULL);
+    CHECK(strstr(hb, "PAID 1, UNPAID 0, UNKNOWN 0, DONATION 0") != NULL);
+    CHECK(strstr(hb, "sensor OK 2;") != NULL);
+
+    sensor_close(&pird);
+    sensor_close(&scaled);
+    proc_term(&r.logicd, 0);
+    proc_term(&r.logd, 0);
+    CHECK(sanitizer_reports(&r.e) == 0);
+    if (failures == r.before) {
+        tmpdir_remove(r.e.dir);
+        puts("  ok: heartbeat log line: logd and sensor liveness, cumulative counts");
+    } else {
+        printf("  FAILED: heartbeat counts, last line \"%s\" (kept %s)\n", hb, r.e.dir);
+    }
+}
+
 /* Connected is not the same as healthy: until a sensor says so, its takes are UNKNOWN. */
 static void scenario_silent_sensor(void)
 {
@@ -487,6 +570,9 @@ static void scenario_usage(void)
     const char *argv2[] = { logicd_bin, "--window-ms", "0", NULL };
     proc_spawn(&p, err, argv2);
     CHECK(exited_with(proc_wait(&p, 5000), 3));
+    const char *argv3[] = { logicd_bin, "--heartbeat-log-ms", "0", NULL };
+    proc_spawn(&p, err, argv3);
+    CHECK(exited_with(proc_wait(&p, 5000), 3));
     tmpdir_remove(e.dir);
     puts("  ok: bad flags exit 3");
 }
@@ -500,6 +586,7 @@ int main(int argc, char **argv)
 
     scenario_usage();
     scenario_full_flow();
+    scenario_heartbeat_counts();
     scenario_silent_sensor();
     scenario_logd_killed();
     scenario_logicd_killed();
