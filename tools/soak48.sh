@@ -23,6 +23,8 @@
 #   phases.txt      CPU load phases: start end idle|loaded cpu_busy_pct
 #   latency.txt     every "latency:" line from journal.log, with its epoch time
 #   latency.tsv     one latency sample per row: epoch phase metric type ms
+#   footprint.tsv   CPU % and RSS per sample, tagged with phase and steady state
+#   plots/          rss.svg, cpu.svg, latency.svg (tools/plot_soak.py)
 #   summary.txt     PASS/FAIL per check, with the lines that prove it
 #
 # Environment: SOAK_SECS (default 172800), SOAK_OUT, SOAK_USER (owner of the
@@ -433,6 +435,17 @@ if [ -n "$startup_gap" ]; then
 fi
 
 check_stability
+check_footprint "$OUT/footprint.tsv"
+
+# Plots are a deliverable: no python3, or a plotter error, fails the soak.
+if ! command -v python3 >/dev/null; then
+    fail "plots: python3 not found (apt install python3; then make plots SOAK=$OUT)"
+elif plot_out=$(python3 -I "$ROOT/tools/plot_soak.py" "$OUT" 2>&1); then
+    pass "plots written: $OUT/plots/{rss,cpu,latency}.svg"
+else
+    fail "plots: tools/plot_soak.py failed"
+    evidence "$plot_out"
+fi
 
 if ((RESTART_RC == 0)); then
     pass "the box is back in service"
@@ -449,6 +462,14 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     printf '%s\n' "$TABLE"
     echo
     echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, Design.md evaluation #9)"
+    echo
+    echo "footprint per process (RSS median and CPU at steady state: >= ${SOAK_WARMUP_SECS} s into a pid's life;"
+    echo "CPU in % of one core, mean and p95 per phase; RSS min/max over the whole soak):"
+    printf '%s\n' "$FOOT_TABLE"
+    echo
+    echo "RSS trend per lifetime (least-squares fit over steady samples; a leak is > ${SOAK_LEAK_KB} kB"
+    echo "over a lifetime of >= $((SOAK_LEAK_MIN_SECS / 3600)) h):"
+    printf '%s\n' "$LEAK_TABLE"
     echo
     echo "RSS from the heartbeat log (every ${SOAK_HB_SECS} s):"
     printf '%s\n' "$HB_TABLE"

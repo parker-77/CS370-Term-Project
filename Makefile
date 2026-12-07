@@ -355,6 +355,23 @@ soak48:
 	@false
 endif
 
+# make plots SOAK=dir: redraw a soak's SVGs (dir/plots/) from its samples, phases,
+# heartbeats and latency. make plot-test: the plotter against a small fixture,
+# each SVG parsed back as XML. Python (tools/ only); not part of make test.
+SOAK ?= soak48
+PLOT_FIXTURE := tests/fixtures/soak-mini
+
+.PHONY: plots plot-test
+plots:
+	python3 -I tools/plot_soak.py "$(SOAK)"
+
+plot-test:
+	rm -rf build/plot-test && mkdir -p build && cp -R $(PLOT_FIXTURE) build/plot-test
+	python3 -I tools/plot_soak.py build/plot-test
+	python3 -I -c 'import sys, xml.etree.ElementTree as ET; \
+		[ET.parse("build/plot-test/plots/" + n + ".svg") for n in ("rss", "cpu", "latency")]; \
+		print("plot-test: rss.svg, cpu.svg, latency.svg parse as XML")'
+
 # ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #
 # Outside the supervisor (Design.md, failure row 21), no graded mechanism.

@@ -29,23 +29,25 @@ child_pid() {
 }
 
 sample_header() {
-    printf 'epoch\tname\tpid\trss_kb\tfds\twrite_bytes\tzombies\n' >"$SAMPLES"
+    printf 'epoch\tname\tpid\trss_kb\tfds\twrite_bytes\tzombies\tcpu_ticks\n' >"$SAMPLES"
     printf 'wall\tepoch\tname\tpid\tlog_line\n' >"$FAULTS"
 }
 
 sample() {
-    local now=$EPOCHSECONDS zombies name pid rss fds wb
+    local now=$EPOCHSECONDS zombies name pid rss fds wb cpu
     zombies=$(ps --ppid "$BQ" -o stat= 2>/dev/null | grep -c '^Z')
     for name in bouquetd logd logicd scaled pird; do
         if [ "$name" = bouquetd ]; then pid=$BQ; else pid=$(child_pid "$name"); fi
-        rss=- fds=- wb=-
+        rss=- fds=- wb=- cpu=-
         if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
             rss=$(awk '/^VmRSS:/ { print $2 }' "/proc/$pid/status" 2>/dev/null)
             fds=$(ls "/proc/$pid/fd" 2>/dev/null | wc -l)
             wb=$(awk '/^write_bytes:/ { print $2 }' "/proc/$pid/io" 2>/dev/null)
+            # utime + stime (fields 14, 15): fields 12 and 13 after the ") " closing comm.
+            cpu=$(sed 's/^.*) //' "/proc/$pid/stat" 2>/dev/null | awk '{ print $12 + $13 }')
         fi
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$name" "${pid:--}" "${rss:--}" \
-            "$fds" "${wb:--}" "$zombies" >>"$SAMPLES"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$name" "${pid:--}" "${rss:--}" \
+            "$fds" "${wb:--}" "$zombies" "${cpu:--}" >>"$SAMPLES"
     done
 }
 
@@ -333,4 +335,129 @@ $1 != km || $2 != kp { flush(); km = $1; kp = $2 }
 END { flush() }
 AWK
 )
+}
+
+# ---- resource footprint (evaluation: CPU and RSS per process) ---------------
+#
+# From SAMPLES (and PHASES, if the caller set it) writes footprint.tsv to $1:
+# epoch name pid rss_kb cpu_pct phase steady. cpu_pct is per pid between two
+# samples (100 = one core); steady = at least SOAK_WARMUP_SECS into that pid's
+# life. Sets FOOT_TABLE and LEAK_TABLE. The leak check fits a line through each
+# lifetime's steady RSS: lifetimes >= SOAK_LEAK_MIN_SECS must grow
+# <= SOAK_LEAK_KB; shorter ones are listed as not judged.
+SOAK_WARMUP_SECS=${SOAK_WARMUP_SECS:-600}
+SOAK_LEAK_MIN_SECS=${SOAK_LEAK_MIN_SECS:-21600}
+SOAK_LEAK_KB=${SOAK_LEAK_KB:-64}
+
+check_footprint() {
+    local foot=$1 hz missing leaks judged
+    hz=$(getconf CLK_TCK)
+    missing=$(awk -F'\t' 'NR > 1 && $4 ~ /^[0-9]+$/ && $8 !~ /^[0-9]+$/' "$SAMPLES" | wc -l)
+    if ((missing == 0)); then
+        pass "CPU: every sample of a running process has its cpu_ticks"
+    else
+        fail "CPU: $missing sample(s) of a running process lack cpu_ticks"
+        evidence "$(awk -F'\t' 'NR > 1 && $4 ~ /^[0-9]+$/ && $8 !~ /^[0-9]+$/' "$SAMPLES" | head -n5)"
+    fi
+
+    awk -F'\t' -v hz="$hz" -v warm="$SOAK_WARMUP_SECS" -v phases="${PHASES:-/dev/null}" '
+        BEGIN { OFS = "\t"; print "epoch", "name", "pid", "rss_kb", "cpu_pct", "phase", "steady"
+                while ((getline row < phases) > 0) { split(row, p, "\t"); n++; s[n] = p[1]; e[n] = p[2]; k[n] = p[3] } }
+        NR == 1 || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ { next }
+        {
+            key = $2 SUBSEP $3
+            if (!(key in t0)) t0[key] = $1
+            cpu = "-"
+            if ($8 ~ /^[0-9]+$/ && (key in lt) && $1 > lt[key])
+                cpu = sprintf("%.2f", 100 * ($8 - lc[key]) / (($1 - lt[key]) * hz))
+            if ($8 ~ /^[0-9]+$/) { lt[key] = $1; lc[key] = $8 }
+            ph = "none"
+            for (j = 1; j <= n; j++) if ($1 >= s[j] && $1 < e[j]) { ph = k[j]; break }
+            print $1, $2, $3, $4, cpu, ph, ($1 - t0[key] >= warm) ? 1 : 0
+        }' "$SAMPLES" >"$foot"
+
+    FOOT_TABLE=$(awk -F'\t' -f <(cat <<'AWK'
+function qsort(a, lo, hi,   i, last, t) {
+    if (lo >= hi) return
+    last = lo
+    for (i = lo + 1; i <= hi; i++) if (a[i] < a[lo]) { last++; t = a[last]; a[last] = a[i]; a[i] = t }
+    t = a[lo]; a[lo] = a[last]; a[last] = t
+    qsort(a, lo, last - 1); qsort(a, last + 1, hi)
+}
+function pick(a, c, p,   r) { if (!c) return "-"; r = p * c; r = (r > int(r)) ? int(r) + 1 : int(r); return a[r < 1 ? 1 : r] }
+function stat(name, key,   c, i, a) {
+    c = 0
+    for (i = 1; i <= nv[key]; i++) a[++c] = v[key, i] + 0
+    qsort(a, 1, c)
+    S_MED = pick(a, c, 0.5); S_P95 = c ? sprintf("%.2f", pick(a, c, 0.95)) : "-"
+    S_MEAN = c ? sprintf("%.2f", sum[key] / c) : "-"
+}
+function add(key, x) { v[key, ++nv[key]] = x; sum[key] += x }
+NR == 1 { next }
+{
+    nm = $2
+    if (!(nm in seen)) { seen[nm] = 1; order[++np] = nm; mn[nm] = $4; mx[nm] = $4 }
+    if ($4 + 0 < mn[nm] + 0) mn[nm] = $4
+    if ($4 + 0 > mx[nm] + 0) mx[nm] = $4
+    if (!((nm, $3) in pids)) { pids[nm, $3] = 1; npid[nm]++ }
+    if ($7 == 1) add("rss" SUBSEP nm, $4)
+    if ($5 != "-") {
+        add("cpu" SUBSEP nm, $5)
+        if ($7 == 1 && ($6 == "idle" || $6 == "loaded")) add($6 SUBSEP nm, $5)
+    }
+}
+END {
+    printf "%-9s %5s %10s %9s %9s %10s %10s %10s %10s %9s\n", "process", "pids", "rss_med_kB", "rss_min", "rss_max", \
+        "cpu%idle", "p95idle", "cpu%load", "p95load", "cpu%all"
+    for (i = 1; i <= np; i++) {
+        nm = order[i]
+        stat(nm, "rss" SUBSEP nm); rmed = S_MED
+        stat(nm, "idle" SUBSEP nm); im = S_MEAN; ip = S_P95
+        stat(nm, "loaded" SUBSEP nm); lm = S_MEAN; lp = S_P95
+        stat(nm, "cpu" SUBSEP nm); am = S_MEAN
+        printf "%-9s %5d %10s %9s %9s %10s %10s %10s %10s %9s\n", nm, npid[nm], rmed, mn[nm], mx[nm], im, ip, lm, lp, am
+    }
+}
+AWK
+) "$foot")
+
+    LEAK_TABLE=$(awk -F'\t' -v minl="$SOAK_LEAK_MIN_SECS" -v maxkb="$SOAK_LEAK_KB" '
+        NR == 1 { next }
+        {
+            key = $2 " pid " $3
+            if (!(key in f)) { f[key] = $1; order[++n] = key }
+            l[key] = $1
+            if ($7 == 1) {
+                if (!(key in c)) { r0[key] = $4; t0[key] = $1 }
+                r1[key] = $4; t1[key] = $1
+                x = $1 - f[key]; y = $4
+                c[key]++; sx[key] += x; sy[key] += y; sxx[key] += x * x; sxy[key] += x * y
+            }
+        }
+        END {
+            printf "%-20s %9s %8s %10s %10s %10s  %s\n", "lifetime", "hours", "steady_n", "rss_first", "rss_last", "fit_kB", "verdict (fit kB/day)"
+            for (i = 1; i <= n; i++) {
+                k = order[i]; life = l[k] - f[k]
+                slope = 0; d = c[k] * sxx[k] - sx[k] * sx[k]
+                if (c[k] >= 2 && d > 0) slope = (c[k] * sxy[k] - sx[k] * sy[k]) / d
+                growth = slope * (t1[k] - t0[k])
+                if (life < minl) verdict = "not judged (< " minl / 3600 " h)"
+                else if (c[k] < 2) verdict = "LEAK? too few steady samples"
+                else if (growth <= maxkb) verdict = "flat"
+                else verdict = "LEAK"
+                printf "%-20s %9.2f %8d %10s %10s %10.1f  %s (%.1f)\n", k, life / 3600, c[k], \
+                    (k in r0) ? r0[k] : "-", (k in r1) ? r1[k] : "-", growth, verdict, slope * 86400
+            }
+        }' "$foot")
+
+    judged=$(printf '%s\n' "$LEAK_TABLE" | grep -cE ' (flat|LEAK)')
+    leaks=$(printf '%s\n' "$LEAK_TABLE" | grep -E ' LEAK')
+    if [ -n "$leaks" ]; then
+        fail "RSS grows by more than ${SOAK_LEAK_KB} kB over a lifetime of >= $((SOAK_LEAK_MIN_SECS / 3600)) h"
+        evidence "$leaks"
+    elif ((judged > 0)); then
+        pass "RSS flat (fitted growth <= ${SOAK_LEAK_KB} kB) over all $judged lifetime(s) of >= $((SOAK_LEAK_MIN_SECS / 3600)) h"
+    else
+        echo "note  no process lifetime reached $((SOAK_LEAK_MIN_SECS / 3600)) h: RSS growth not judged" | tee -a "$SUM"
+    fi
 }

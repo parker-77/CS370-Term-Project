@@ -184,13 +184,13 @@ ext4's journal keeps the file system structure consistent after power loss. It d
 |---|---|---|---|---|
 |1| **Deposit detection (PIR go/no-go)** | Decides the payment sensor | 50 bills and 50 coins, dropped and slid in; false triggers logged in a closed box during day, night, and sun | ≥ 95% detected and < 1 false trigger/day, otherwise switch to IR break-beam |
 |2| **Verdict accuracy (confusion matrix)** | Directly tests the main risk: making the system hard to game | Scripted honest, theft, pay-first, multi-item, and put-back scenarios | 0 false UNPAID in honest runs; ≥ 90% of thefts detected |
-|3| **End-to-end latency (UNPAID → speaker)** | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall | p99 < 100 ms; a disk stall adds no delay |
+|3| **End-to-end latency (UNPAID → speaker)** | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall. Also in the 48 h soak, per event in idle and loaded CPU phases: sensor event → logicd (detect), event → logd write (store), and logd receipt → fdatasync (durable), reported as distributions | p99 < 100 ms; a disk stall adds no delay |
 |4| **Interrupt-driven vs. polling (idle CPU, wakeups)** | Evidence for mechanism 1 (interrupt-driven I/O) | Idle CPU and wakeups/s for `pird` vs. a polling build | Near 0% idle CPU; ≥ 10× fewer wakeups than polling |
 |5| **Child crash/hang recovery** | Evidence for mechanism 2 (the supervisor) | `kill -9` and `SIGSTOP` each child 100 times | Healthy again < 5 s; hang detected < 15 s; 0 decisions lost; fd count flat; 0 zombies |
 |6| **Sensor faults** | Confirms faults are never treated as theft | Unplug the HX711, hold the PIR line high, toggle an input rapidly | `SENSOR_FAULT` within 2 s; never UNPAID or alarm; log growth stays bounded |
 |7| **Startup time** | Hard constraint: heartbeat within 60 s | Boot → `READY=1` over 20 boots | < 60 s |
 |8| **Power loss mid-write** | Durability | Pull power 20 times during activity; damage log files in tests (truncate, bit flips, injected sync errors) | 0 acknowledged decisions lost; damaged records detected and handled correctly |
-|9| **48 h soak (memory/fd stability, write budget)** | Longevity | Sample memory and fd count per process; measure bytes written per day | Memory and fd count flat; ≤ 33 MB/day written; 0 sanitizer errors |
+|9| **48 h soak (memory/fd stability, write budget)** | Longevity | Sample RSS, CPU and fd count per process every 60 s, under alternating idle and loaded CPU phases; plot RSS and CPU per process; measure bytes written per day | Every lifetime of 6 h or more has fitted RSS growth ≤ 64 kB; fd count flat; ≤ 33 MB/day written; 0 sanitizer errors |
 
 ## Ownership
 
