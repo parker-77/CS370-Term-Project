@@ -44,4 +44,43 @@ enum pir_result pir_tick(struct pir_state *s, int64_t now_ns);
 /* Next time pir_tick() has work to do, or -1 if only an edge can change anything. */
 int64_t pir_deadline(const struct pir_state *s);
 
+/*
+ * Calibration (pird --calibrate): a quiet watch with nobody at the slot, then
+ * a few test drops. It checks the PIR is usable as wired and adjusted, and
+ * sets the stuck-line limit from the PIR's measured hold time.
+ */
+
+/* What pird --calibrate saw. */
+struct pir_cal_measure {
+	uint32_t quiet_triggers; /* activations during the quiet watch */
+	bool quiet_stuck;        /* active through the end of the quiet watch */
+	uint32_t drops;          /* completed activations during the test drops */
+	int64_t hold_min_ns;     /* shortest and longest of those, debounced */
+	int64_t hold_max_ns;
+};
+
+/* Contents of pir_calibration.bin. */
+struct pir_calibration {
+	int32_t stuck_ms;    /* active this long -> fault */
+	int32_t hold_min_ms; /* measured, for the record */
+	int32_t hold_max_ms;
+	uint32_t drops;
+};
+
+#define PIR_CAL_MIN_DROPS   3
+/* A hold time longer than this makes back-to-back deposits merge into one. */
+#define PIR_CAL_MAX_HOLD_MS 20000
+/* Margin on top of twice the longest hold before a line counts as stuck. */
+#define PIR_CAL_STUCK_PAD_MS 10000
+#define PIR_CAL_STUCK_MAX_MS 600000
+
+/*
+ * Fills cal from a measurement. stuck_ms is twice the longest hold plus a
+ * margin, never below default_stuck_ms. NULL on success, else why not.
+ */
+const char *pir_cal_compute(const struct pir_cal_measure *m, int64_t debounce_ns,
+			    int32_t default_stuck_ms, struct pir_calibration *cal);
+/* NULL if cal is usable, else why not. */
+const char *pir_cal_check(const struct pir_calibration *cal);
+
 #endif

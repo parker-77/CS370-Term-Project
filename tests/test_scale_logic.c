@@ -289,6 +289,41 @@ static void test_calibration_rejects_bad_input(void)
 	CHECK(scale_cal_check(&cal) != NULL);
 }
 
+/* Tare: a new zero, the same gain; something left on the shelf is refused. */
+static void test_retare(void)
+{
+	struct scale_calibration old, cal;
+	int32_t shift;
+
+	CHECK(scale_cal_compute(84000, 504000, 1000, 450, &old) == NULL); /* 420 counts/g */
+
+	CHECK(scale_cal_retare(&old, 84000 + 420 * 30, false, &cal, &shift) == NULL);
+	CHECK(shift == 30);
+	CHECK(cal.tare_counts == 84000 + 420 * 30);
+	CHECK(cal.grams_per_count == old.grams_per_count);
+	CHECK(cal.bouquet_g == 450);
+
+	/* Drift the other way is fine too. */
+	CHECK(scale_cal_retare(&old, 84000 - 420 * 100, false, &cal, &shift) == NULL);
+	CHECK(shift == -100);
+
+	/* 300 g is more than half a bouquet: not drift, a bouquet left behind. */
+	cal = old;
+	CHECK(scale_cal_retare(&old, 84000 + 420 * 300, false, &cal, &shift) != NULL);
+	CHECK(shift == 300);
+	CHECK(cal.tare_counts == old.tare_counts); /* untouched on refusal */
+	CHECK(scale_cal_retare(&old, 84000 - 420 * 225, false, &cal, &shift) != NULL);
+	CHECK(scale_cal_retare(&old, 84000 + 420 * 224, false, &cal, &shift) == NULL);
+
+	/* --force takes it anyway. */
+	CHECK(scale_cal_retare(&old, 84000 + 420 * 300, true, &cal, &shift) == NULL);
+	CHECK(cal.tare_counts == 84000 + 420 * 300);
+
+	/* A damaged calibration is never re-tared, even forced. */
+	old.grams_per_count = 0.0;
+	CHECK(scale_cal_retare(&old, 84000, true, &cal, &shift) != NULL);
+}
+
 static void test_average(void)
 {
 	struct scale_avg a = { 0 };
@@ -331,6 +366,7 @@ int main(void)
 	RUN(test_no_restore_is_plain_baseline);
 	RUN(test_calibration_compute);
 	RUN(test_calibration_rejects_bad_input);
+	RUN(test_retare);
 	RUN(test_average);
 	RUN(test_counts_to_grams);
 	if (check_failures) {

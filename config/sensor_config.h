@@ -72,4 +72,9 @@
 #define SCALED_STATE_DIR "/var/lib/bouquet"
 #endif
 
+/* pir_calibration.bin, next to scaled's files. */
+#ifndef PIRD_STATE_DIR
+#define PIRD_STATE_DIR SCALED_STATE_DIR
+#endif
+
 #endif

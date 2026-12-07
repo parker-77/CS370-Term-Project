@@ -6,6 +6,7 @@
  *   scaled [--sock PATH] [--hb-fd N] [--stdout] [--state-dir DIR]
  *   scaled --raw [--state-dir DIR]          print raw readings (hardware evidence)
  *   scaled --calibrate REFERENCE_G BOUQUET_G [--state-dir DIR]
+ *   scaled --tare [--force] [--state-dir DIR]  re-zero the empty shelf, keep the gain
  *
  * bouquetd starts it as: scaled --sock <rundir>/logicd.sock --hb-fd N
  *
@@ -54,7 +55,7 @@ struct saved_baseline {
 	uint32_t cal_crc;
 };
 
-enum mode { MODE_RUN, MODE_RAW, MODE_CALIBRATE };
+enum mode { MODE_RUN, MODE_RAW, MODE_CALIBRATE, MODE_TARE };
 
 enum wait_result {
 	WAIT_READY, /* a conversion is waiting on DOUT */
@@ -69,13 +70,17 @@ static void usage(FILE *f)
 		"usage: scaled [--sock PATH] [--hb-fd N] [--stdout] [--state-dir DIR]\n"
 		"       scaled --raw [--state-dir DIR]\n"
 		"       scaled --calibrate REFERENCE_G BOUQUET_G [--state-dir DIR]\n"
+		"       scaled --tare [--force] [--state-dir DIR]\n"
 		"  --sock PATH      logicd's socket (default %s)\n"
 		"  --hb-fd N        heartbeat pipe from bouquetd\n"
 		"  --stdout         print messages instead of sending them to logicd\n"
 		"  --state-dir DIR  calibration and saved baseline (default %s)\n"
 		"  --raw            print raw HX711 readings and clock timing until Ctrl-C\n"
 		"  --calibrate      weigh the empty shelf, then a REFERENCE_G mass, and save\n"
-		"                   calibration.bin (BOUQUET_G = one typical bouquet)\n",
+		"                   calibration.bin (BOUQUET_G = one typical bouquet)\n"
+		"  --tare           weigh the empty shelf and save it as the new zero, keeping\n"
+		"                   the calibrated gain; refused if the shelf reads half a\n"
+		"                   bouquet or more away from the old zero, unless --force\n",
 		LOGICD_DEFAULT_SOCK, SCALED_STATE_DIR);
 }
 
@@ -528,6 +533,45 @@ abort:
 	return rc;
 }
 
+/* --tare: a new zero from the empty shelf; the saved baseline goes stale with it. */
+static int run_tare(struct bq_daemon *d, struct hx711 *hx,
+		    const struct scale_calibration *old, bool force,
+		    const char *cal_path)
+{
+	struct scale_calibration cal;
+	struct scale_avg empty;
+	const char *why;
+	int32_t shift_g;
+	int rc;
+
+	printf("Taring the scale (HX711 on %s, DOUT %u, PD_SCK %u). Ctrl-C aborts.\n",
+	       PINS_GPIOCHIP, PINS_HX711_DOUT, PINS_HX711_SCK);
+	printf("Empty the shelf, then press Enter.");
+	if ((rc = wait_enter(d)) != BQ_EXIT_OK || (rc = average(d, hx, &empty)) != BQ_EXIT_OK)
+		goto abort;
+	printf("   empty: %" PRId32 " counts (spread %" PRId32 ")\n",
+	       scale_avg_mean(&empty), empty.max - empty.min);
+
+	why = scale_cal_retare(old, scale_avg_mean(&empty), force, &cal, &shift_g);
+	if (why) {
+		bq_log(BQ_ERROR, "tare rejected: %s (%+" PRId32 " g from the old zero%s)",
+		       why, shift_g, force ? "" : "; --force overrides");
+		rc = BQ_EXIT_USAGE;
+		goto abort;
+	}
+	if (state_file_write(cal_path, CAL_MAGIC, CAL_VERSION, &cal, sizeof(cal)) < 0) {
+		bq_log(BQ_ERROR, "save %s: %s", cal_path, strerror(errno));
+		rc = BQ_EXIT_FATAL;
+		goto abort;
+	}
+	printf("Saved %s: zero moved %+" PRId32 " g (tare %" PRId32 " -> %" PRId32
+	       " counts), gain kept.\n", cal_path, shift_g, old->tare_counts, cal.tare_counts);
+	return BQ_EXIT_OK;
+abort:
+	printf("\nTare not saved.\n");
+	return rc;
+}
+
 int main(int argc, char **argv)
 {
 	struct bq_opts opts;
@@ -537,7 +581,7 @@ int main(int argc, char **argv)
 	char cal_path[PATH_MAX], base_path[PATH_MAX];
 	const char *state_dir = SCALED_STATE_DIR;
 	enum mode mode = MODE_RUN;
-	bool have_cal = false;
+	bool have_cal = false, force = false;
 	int32_t reference_g = 0, bouquet_g = 0;
 	int rc;
 
@@ -561,10 +605,17 @@ int main(int argc, char **argv)
 			   parse_grams(argv[i + 2], &bouquet_g) == 0) {
 			mode = MODE_CALIBRATE;
 			i += 2;
+		} else if (strcmp(argv[i], "--tare") == 0) {
+			mode = MODE_TARE;
+		} else if (strcmp(argv[i], "--force") == 0) {
+			force = true;
 		} else {
 			goto bad_usage;
 		}
 	}
+	/* --force only loosens the tare check. */
+	if (force && mode != MODE_TARE)
+		goto bad_usage;
 	/* Only the normal run talks to logicd. */
 	if (mode != MODE_RUN)
 		opts.to_stdout = true;
@@ -579,11 +630,11 @@ int main(int argc, char **argv)
 		goto out;
 	}
 	if (mode != MODE_CALIBRATE) {
-		/* Required to run; --raw just shows counts without grams. */
+		/* Required to run and to tare; --raw just shows counts without grams. */
 		int cal_rc = load_calibration(cal_path, &cal,
-					      mode == MODE_RUN ? BQ_ERROR : BQ_INFO);
+					      mode == MODE_RAW ? BQ_INFO : BQ_ERROR);
 
-		if (cal_rc != BQ_EXIT_OK && mode == MODE_RUN) {
+		if (cal_rc != BQ_EXIT_OK && mode != MODE_RAW) {
 			rc = cal_rc;
 			goto out;
 		}
@@ -610,6 +661,9 @@ int main(int argc, char **argv)
 		break;
 	case MODE_CALIBRATE:
 		rc = run_calibrate(&d, &hx, reference_g, bouquet_g, cal_path);
+		break;
+	case MODE_TARE:
+		rc = run_tare(&d, &hx, &cal, force, cal_path);
 		break;
 	}
 out:

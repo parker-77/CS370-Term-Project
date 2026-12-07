@@ -278,6 +278,76 @@ int ui_systemctl_control(const char *systemctl, const char *action, const char *
     return run_systemctl(argv, UI_CONTROL_TIMEOUT_MS, obuf, sizeof obuf, err, errlen);
 }
 
+int ui_run_tool(char *const argv[], char *err, size_t errlen)
+{
+    struct sigaction ign, old_int, old_quit;
+    int px[2] = { -1, -1 }, child_errno = 0, status = 0, rc = -1;
+    pid_t pid;
+    ssize_t r;
+
+    if (pipe(px) != 0 || cloexec(px[0]) || cloexec(px[1])) {
+        snprintf(err, errlen, "%s: pipe: %s", argv[0], strerror(errno));
+        close_fd(&px[0]);
+        close_fd(&px[1]);
+        return -1;
+    }
+    /* Like system(): the terminal's Ctrl-C is for the tool, not for us. */
+    memset(&ign, 0, sizeof ign);
+    ign.sa_handler = SIG_IGN;
+    sigemptyset(&ign.sa_mask);
+    if (sigaction(SIGINT, &ign, &old_int) != 0) {
+        snprintf(err, errlen, "%s: sigaction: %s", argv[0], strerror(errno));
+        close_fd(&px[0]);
+        close_fd(&px[1]);
+        return -1;
+    }
+    if (sigaction(SIGQUIT, &ign, &old_quit) != 0) {
+        snprintf(err, errlen, "%s: sigaction: %s", argv[0], strerror(errno));
+        (void)sigaction(SIGINT, &old_int, NULL);
+        close_fd(&px[0]);
+        close_fd(&px[1]);
+        return -1;
+    }
+    pid = fork();
+    if (pid < 0) {
+        snprintf(err, errlen, "%s: fork: %s", argv[0], strerror(errno));
+        goto out;
+    }
+    if (pid == 0) {
+        int e;
+        (void)sigaction(SIGINT, &old_int, NULL);
+        (void)sigaction(SIGQUIT, &old_quit, NULL);
+        execv(argv[0], argv);
+        e = errno;
+        (void)!write(px[1], &e, sizeof e); /* px is close-on-exec: EOF means exec worked */
+        _exit(127);
+    }
+    close_fd(&px[1]);
+    do
+        r = read(px[0], &child_errno, sizeof child_errno);
+    while (r < 0 && errno == EINTR);
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            snprintf(err, errlen, "%s: waitpid: %s", argv[0], strerror(errno));
+            goto out;
+        }
+    }
+    if (r == (ssize_t)sizeof child_errno) {
+        if (child_errno == ENOENT)
+            snprintf(err, errlen, "%s not found (install it, or point --bin-dir at it)", argv[0]);
+        else
+            snprintf(err, errlen, "%s: %s", argv[0], strerror(child_errno));
+        goto out;
+    }
+    rc = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + (WIFSIGNALED(status) ? WTERMSIG(status) : 0);
+out:
+    (void)sigaction(SIGINT, &old_int, NULL);
+    (void)sigaction(SIGQUIT, &old_quit, NULL);
+    close_fd(&px[0]);
+    close_fd(&px[1]);
+    return rc;
+}
+
 bool ui_parse_status_text(const char *text, const char *states[UI_N_DAEMONS])
 {
     char buf[1024], *item, *save = NULL;
@@ -471,6 +541,12 @@ static int real_control(ui_machine *m, const char *action, const char *unit, cha
     return ui_systemctl_control(m->systemctl, action, unit, err, errlen);
 }
 
+static int real_run_tool(ui_machine *m, char *const argv[], char *err, size_t errlen)
+{
+    (void)m;
+    return ui_run_tool(argv, err, errlen);
+}
+
 static uint64_t real_mono_ns(ui_machine *m)
 {
     struct timespec ts;
@@ -498,6 +574,7 @@ void ui_machine_real(ui_machine *m)
     m->clk_tck = tck > 0 ? tck : 100;
     m->systemd_show = real_show;
     m->systemd_control = real_control;
+    m->run_tool = real_run_tool;
     m->mono_ns = real_mono_ns;
     m->wall_s = real_wall_s;
 }

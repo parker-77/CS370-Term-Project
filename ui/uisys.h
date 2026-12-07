@@ -5,7 +5,9 @@
  * The machine around the log: systemd's view of bouquetd, /proc, clocks.
  *
  * Everything here only reads, except ui_systemctl_control (bouquetctl's
- * start/stop/restart), which asks systemd to start, stop or restart a unit.
+ * start/stop/restart), which asks systemd to start, stop or restart a unit,
+ * and ui_run_tool (bouquetctl's tare/calibrate), which runs scaled or pird's
+ * own calibration mode.
  * `systemctl show` asks systemd (over local D-Bus, AF_UNIX) for properties of
  * bouquetd.service, including the STATUS= text that bouquetd itself sends with
  * sd_notify(); /proc gives pid, uptime, RSS, fd count and CPU time per daemon.
@@ -61,6 +63,16 @@ bool ui_control_action_valid(const char *action);
 int ui_systemctl_control(const char *systemctl, const char *action, const char *unit, char *err, size_t errlen);
 
 /*
+ * bouquetctl tare / calibrate: runs argv[0] (scaled or pird, by full path) in
+ * the foreground with this terminal's stdin, stdout and stderr, since the tools
+ * ask the operator to press Enter. No timeout: the operator is at the box.
+ * While it runs, Ctrl-C reaches only the tool (it aborts without saving), so
+ * the caller can still restart the core. Returns the tool's exit code (128 + N
+ * if signal N killed it), or -1 with err if it could not be started.
+ */
+int ui_run_tool(char *const argv[], char *err, size_t errlen);
+
+/*
  * bouquetd's STATUS= text ("logd up, logicd starting, pird OFFLINE"): sets
  * states[i] for each UI_DAEMONS[i] it names, to the state word, or "unknown"
  * for a word we do not know; daemons it does not name stay NULL. Returns false
@@ -100,6 +112,7 @@ struct ui_machine {
     long        clk_tck;
     int       (*systemd_show)(ui_machine *m, const char *unit, ui_show *out, char *err, size_t errlen);
     int       (*systemd_control)(ui_machine *m, const char *action, const char *unit, char *err, size_t errlen);
+    int       (*run_tool)(ui_machine *m, char *const argv[], char *err, size_t errlen);
     uint64_t  (*mono_ns)(ui_machine *m);
     double    (*wall_s)(ui_machine *m);
     void       *ctx;
