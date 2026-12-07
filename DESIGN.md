@@ -124,7 +124,7 @@ The log is a set of fixed-size segment files. When the size limit is reached, th
 | `logicd` | Process (logic) | Matches takes to deposits within the payment window → PAID / UNPAID / UNKNOWN / DONATION |
 | `logd` | Process (storage) | Append-only CRC-protected event log, recovery scan at startup |
 | `alarmd` | Process (actuator), **not built yet** | Drives the speaker on UNPAID; auto-off after N s, then cooldown |
-| `bouquetctl` | Command-line tool | Read-only `status`, `events` and `health`; `start`/`stop`/`restart` ask systemd |
+| `bouquetctl` | Command-line tool | Read-only `status`, `events` and `health`; `start`/`stop`/`restart` ask systemd; `tare` and `calibrate` run the sensors' own calibration modes at the box (never from the LAN page) |
 | `bouquet_web` (LAN status page) | Separate service, `bouquet-ui.service` | Read-only view of logs and state; reports when the core is down; the product's only network code |
 | PIR sensor | Hardware | Mounted inside the deposit box; detects deposits |
 | Load cell + HX711 | Hardware | Under the produce; measures bouquets removed |
@@ -142,7 +142,7 @@ The booth has 21 failure modes across 12 components; 9 are High risk. Rows 1, 5 
 | 2 | Scale | False "produce taken" (wind, rain, an animal, someone leaning on the shelf) | Weight drops, then returns to baseline within 3 s | Ignore drops that don't hold steady 2–3 s or are smaller than one item | `10:04:12 INFO scale: transient -180 g for 0.8 s, ignored` | Medium |
 | 3 | Scale | Reading drifts over the day (temperature, load-cell creep) | Idle weight changes with no events | Re-zero during idle periods; save the baseline to a file | `06:00:00 INFO scale: idle drift +14 g over 2 h, re-zeroed` | Medium |
 | 4 | Scale | Produce swapped for something of equal weight | Weight drops, then rises back, with no deposit | Flag remove-then-add as suspicious; document as a known limit | `14:20:03 WARN logicd: remove-then-add (-450 g, +440 g), no deposit, flagged` | Medium |
-| 5 | PIR | Unplugged, or output stuck active (wiring fault, GPIO10 ground not set, water in the box) | Line active for over 30 s, far longer than any real deposit | `pird` reports `SENSOR_FAULT` and exits; deposits stop counting; takes in that window end UNKNOWN, never UNPAID; the fault shows in `bouquetctl status` and on the LAN page | `03:12:44 WARN pird: PIR active 30 s -> SENSOR_FAULT`, then `03:22:47 INFO pird: line idle, SENSOR_OK` | High |
+| 5 | PIR | Unplugged, or output stuck active (wiring fault, GPIO10 ground not set, water in the box) | Line active longer than the stuck limit: 30 s by default, or 2 × the longest calibrated hold + 10 s after `bouquetctl calibrate pir` | `pird` reports `SENSOR_FAULT` and exits; deposits stop counting; takes in that window end UNKNOWN, never UNPAID; the fault shows in `bouquetctl status` and on the LAN page | `03:12:44 WARN pird: PIR active 30 s -> SENSOR_FAULT`, then `03:22:47 INFO pird: line idle, SENSOR_OK` | High |
 | 6 | PIR | Fake deposit (leaves, paper, a receipt) | The PIR can't tell; owner's cash count doesn't match the deposit log | Deposit log the owner reconciles; narrow slot; documented limit | `14:02:11 INFO pird: deposit #37` | High |
 | 7 | GPIO interrupts | One deposit fires many interrupts (bounce, electrical noise) | Several edges within a few ms | Debounce: ignore edges within 50 ms of the last one | `14:02:11 DEBUG pird: 4 edges in 12 ms -> 1 deposit` | Medium |
 | 8 | GPIO interrupts | Event lost (the kernel's edge queue overflows) | The kernel's per-line event sequence numbers jump | Handler only timestamps and queues; processing happens elsewhere; the drop is logged | `15:00:00 WARN pird: kernel dropped PIR edges (1 so far)` | Medium |
@@ -191,7 +191,8 @@ ext4's journal keeps the file system structure consistent after power loss. It d
 |---|---|---|
 | Event log segments | 32-byte records: magic, version, type, sequence number, timestamps, value, CRC32 | Per event; decisions synced immediately, other events in batches |
 | `boot.state` | Boot counter and the kernel's boot ID | Once per boot |
-| `calibration.bin` | Tare offset, grams-per-count, unit bouquet weight, CRC | Only during calibration (`scaled --calibrate`) |
+| `calibration.bin` | Tare offset, grams-per-count, unit bouquet weight, CRC | Only during calibration (`bouquetctl calibrate scale`) or a re-zero (`bouquetctl tare`) |
+| `pir_calibration.bin` | Measured PIR hold times and the stuck-line limit derived from them, CRC | Only during `bouquetctl calibrate pir`; without it `pird` uses the 30 s default |
 | `scale_baseline.bin` | Last steady shelf weight, tied to the calibration it was measured with | When the shelf settles, via write-temp + sync + rename |
 | `state.bin` (+ `.prev`), **planned** | Inventory count, open payment windows, last acknowledged sequence number | Per decision, via write-temp + sync + rename |
 | `bouquet.conf`, **planned** | Thresholds, payment window lengths, debounce, alarm duration | Owner edits; validated at startup. Until then these are compile-time settings in `config/` |
@@ -253,4 +254,6 @@ What the Oct 22 version got wrong, or what changed once we met the hardware:
 - **Names:** the M2 table used placeholder names (`hub`, `scale_reader`, `beam_reader`, `supervisor`). They are now the real daemons: `logicd`, `scaled`, `pird`, `bouquetd`.
 - **Log rotation:** "rotate and compress" became fixed-size segments where the oldest is deleted at the cap, which never rewrites a record in place.
 - **Interface:** the status page and `bouquetctl` are written in C (an earlier draft was Python) and run outside the supervisor as `bouquet-ui.service`.
+- **Calibration from the interface:** `bouquetctl tare` and `bouquetctl calibrate scale|pir` were added, so the owner can re-zero the scale and measure the PIR's real hold time instead of trusting a fixed limit. They stop the core, run the sensor tool in the terminal and always start the core again. The LAN page stays read-only.
+- **48-hour soak:** `make soak48` runs the installed box under systemd for 48 h, kills `scaled` at 16 h and `pird` at 32 h, and saves the raw log byte for byte with checksums, readable copies, the journal and a PASS/FAIL summary. `bouquetd` now stops its children in order so `logd` writes its shutdown record last.
 - **Not built yet:** `alarmd` and the speaker, `state.bin` (open payment windows are lost if `logicd` restarts), `bouquet.conf` (settings are compile-time in `config/`), and daily summaries.

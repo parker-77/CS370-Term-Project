@@ -146,6 +146,11 @@ The program walks you through two steps:
 
 It saves `/var/lib/bouquet/calibration.bin` and prints the tare and grams-per-count values. Run `sudo ./build/scaled --raw` again: the readings now include grams, and the reference mass should read close to its real weight.
 
+Once the box is installed (step 9), use `bouquetctl` instead. It stops the box, runs the same tool and starts the box again:
+
+- `sudo bouquetctl tare` re-zeroes an empty shelf and keeps the calibration.
+- `sudo bouquetctl calibrate scale 1000 450` redoes the full calibration.
+
 ## 9. Install and start the box
 
 ```
@@ -165,8 +170,11 @@ sudo usermod -aG bouquet $USER
 ## 10. Check that it works
 
 ```
+sudo bouquetctl calibrate pir
 bouquetctl status
 ```
+
+The first command calibrates the PIR. It watches the empty deposit box for 30 seconds, so keep your hands away from it. Then drop a test bill through the slot at least 3 times and press Enter. It measures how long the PIR stays on after each drop and saves the limit for a stuck sensor in `/var/lib/bouquet/pir_calibration.bin`. If it refuses, adjust the PIR's sensitivity or time knob as described in [COMMANDS.md](COMMANDS.md) and run it again. This step is optional: without it, `pird` uses a 30-second limit.
 
 Within a minute of starting, this should report the core as running, every daemon up and both sensors OK, and exit with code 0. Then try a purchase and a theft:
 
@@ -192,6 +200,15 @@ sudo bouquetctl stop
 make soakcheck
 sudo bouquetctl start
 ```
+
+The real 48-hour soak runs on the installed box. Install the current build first, then start it:
+
+```
+sudo make install install-ui
+make soak48
+```
+
+It runs in the background under systemd, so you can log out. It kills `scaled` at 16 hours and `pird` at 32 hours. To follow it, run `journalctl -u bouquet-soak48 -f`. When it finishes, the evidence is in `soak48/`: the raw log with checksums, readable copies, the journal and `summary.txt` with PASS or FAIL for each check. For a 15-minute dry run, use `make soak48 SOAK48_SECS=900 SOAK48_OUT=build/soak48-dry`.
 
 ## Troubleshooting
 
@@ -226,7 +243,7 @@ The daemons build and run on any Linux machine or in WSL. `make run` starts the 
 | `ui/` | `bouquetctl` and the LAN status page |
 | `config/` | Pins and tunable settings |
 | `deploy/` | systemd unit files |
-| `tests/`, `tools/` | Unit tests and the soak check |
+| `tests/`, `tools/` | Unit tests, the soak check and the 48-hour soak |
 
 ## [Blank section]
 

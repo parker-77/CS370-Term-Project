@@ -108,8 +108,8 @@ Still open: power (wall adapter vs. battery) for outdoor placement.
 ## Status
  
 M4/M5 (final submission). Built: bouquetd, logd, logicd, pird, scaled,
-bouquetctl, bouquet_web, systemd units, make test/asan/memcheck, make
-soakcheck. Not built: alarmd, state.bin, bouquet.conf parsing. Feature
+bouquetctl (incl. tare and calibrate scale|pir), bouquet_web, systemd
+units, make test/asan/memcheck, make soakcheck, make soak48. Not built: alarmd, state.bin, bouquet.conf parsing. Feature
 freeze: only fixes and the 48-hour soak from here. Update this file when
 that changes.
  

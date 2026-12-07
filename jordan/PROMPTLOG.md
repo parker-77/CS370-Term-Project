@@ -74,6 +74,6 @@ The fix ended up in `config/pins.h` and the README.
 
 ## 6. Review of Parker's work (still needed)
 
-No episode in these transcripts reviews Parker's code yet. Parker's open PR #29 (`make soak48`, issue #28) is the obvious one to review before the soak starts. Jordan should review it in a Claude Code session in the CS370 folder, so the review lands in a transcript.
+No episode in these transcripts reviews Parker's code yet. Parker's PR #29 (`make soak48`) and PR #31 (`bouquetctl tare`/`calibrate`) are now merged. Jordan can still review either one in a Claude Code session in the CS370 folder, so the review lands in a transcript; `make soak48` is the better pick, since its results feed EVALUATION.md.
 
 **Annotation (Jordan):**

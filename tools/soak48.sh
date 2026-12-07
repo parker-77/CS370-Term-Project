@@ -7,7 +7,7 @@
 # Runs the INSTALLED box (bouquetd.service, watchdog and all) for SOAK_SECS,
 # kill -9s scaled at 1/3 and pird at 2/3, samples RSS and fd counts every 60 s,
 # stops the core so logd writes its SHUTDOWN record, then saves the raw log
-# untouched next to readable copies and checks it (Design.md rows 1 and 9,
+# untouched next to readable copies and checks it (DESIGN.md rows 1 and 9,
 # evaluation #9). The box is put back into service at the end.
 #
 # Evidence in SOAK_OUT (default <project>/soak48/, never overwritten):
@@ -339,7 +339,7 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     echo
     printf '%s\n' "$TABLE"
     echo
-    echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, Design.md evaluation #9)"
+    echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, DESIGN.md evaluation #9)"
     echo
     echo "faults injected:"
     sed 's/^/  /' "$FAULTS"
