@@ -212,6 +212,7 @@ help:
 	@echo "         sudo make install-ui                            bouquetctl + the LAN page"
 	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
 	@echo "         make soak48 [SOAK48_SECS=172800] [SOAK48_OUT=soak48] [SOAK48_LOAD_SECS=3600] [SOAK48_TRIALS='PAID UNPAID PAID'] (installed box; evidence in soak48/)"
+	@echo "         make pollbench [BENCH_MODES='irq poll=1 poll=10 poll=50'] [BENCH_PULSES=200] [BENCH_IDLE_SECS=300] (evaluation #4; jumper pin 13 to 15, PIR unplugged)"
 	@echo "run:     make run                                        build all, run the box here (Ctrl-C stops)"
 	@echo "         sudo bouquetctl start|stop|restart               on the Pi, through systemd"
 	@echo "all commands: COMMANDS.md"
@@ -271,6 +272,14 @@ build/pird: $(PIRD_SRC) $(HDRS) | gpiod-check
 build/scaled: $(SCALED_SRC) $(HDRS) | gpiod-check
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALED_SRC) -o $@ $(GPIOD_LIBS)
+
+# Evaluation #4 bench tool (tools/pirbench.c): drives the PIR input, times pird.
+build/pirbench: tools/pirbench.c $(GPIO_SRC) $(HDRS) | gpiod-check
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) tools/pirbench.c $(GPIO_SRC) -o $@ $(GPIOD_LIBS)
+
+.PHONY: pirbench
+pirbench: build/pirbench
 
 SENSORD_TEST_SRC := $(SENSOR_SRC) tests/test_sensord.c
 
@@ -356,6 +365,31 @@ soak48:
 	@false
 endif
 
+# make pollbench: evaluation #4, interrupt-driven vs polling pird, on the Pi with
+# the PIR unplugged and a jumper from pin 13 (GPIO27) to pin 15 (GPIO22). Stops
+# the box for the run and restarts it after. Evidence in $(BENCH_OUT)/.
+BENCH_MODES     ?= irq poll=1 poll=10 poll=50
+BENCH_PULSES    ?= 200
+BENCH_IDLE_SECS ?= 300
+BENCH_OUT       ?= pollbench
+
+.PHONY: pollbench
+ifeq ($(shell uname -s),Linux)
+pollbench: build/pird build/pirbench build/bouquetctl
+	sudo systemd-run --unit=bouquet-pollbench --collect -p WorkingDirectory="$(CURDIR)" \
+		-E BENCH_MODES="$(BENCH_MODES)" -E BENCH_PULSES=$(BENCH_PULSES) \
+		-E BENCH_IDLE_SECS=$(BENCH_IDLE_SECS) -E BENCH_OUT="$(abspath $(BENCH_OUT))" \
+		-E BENCH_USER="$$(id -un)" /bin/bash "$(CURDIR)/tools/pollbench.sh" "$(CURDIR)/build"
+	@echo "pollbench running in the background as bouquet-pollbench"
+	@echo "  follow:  journalctl -u bouquet-pollbench -f"
+	@echo "  result:  $(BENCH_OUT)/REPORT.md when it finishes"
+	@echo "  abort:   sudo systemctl stop bouquet-pollbench (the box is restarted)"
+else
+pollbench:
+	@echo "make pollbench runs on the Pi (Linux, libgpiod, the jumper fitted)"
+	@false
+endif
+
 # make plots SOAK=dir: redraw a soak's SVGs (dir/plots/) from its samples, phases,
 # heartbeats and latency. make plot-test: the plotter against a small fixture,
 # each SVG parsed back as XML. Python (tools/ only); not part of make test.
@@ -372,6 +406,11 @@ plot-test:
 	python3 -I -c 'import sys, xml.etree.ElementTree as ET; \
 		[ET.parse("build/plot-test/plots/" + n + ".svg") for n in ("rss", "cpu", "latency")]; \
 		print("plot-test: rss.svg, cpu.svg, latency.svg parse as XML")'
+	rm -rf build/plot-bench && cp -R tests/fixtures/bench-mini build/plot-bench
+	python3 -I tools/plot_soak.py --bench build/plot-bench
+	python3 -I -c 'import xml.etree.ElementTree as ET; \
+		[ET.parse("build/plot-bench/plots/" + n + ".svg") for n in ("bench-latency", "bench-idle")]; \
+		print("plot-test: bench-latency.svg, bench-idle.svg parse as XML")'
 
 # ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #

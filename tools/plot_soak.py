@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """plot_soak.py SOAK_DIR: draw a soak's footprint and latency as SVG.
+   plot_soak.py --bench BENCH_DIR: draw make pollbench's results (evaluation #4).
 
 Reads (from SOAK_DIR, as soak48.sh writes them):
   samples.tsv     every 60 s: epoch name pid rss_kb fds write_bytes zombies cpu_ticks
@@ -8,6 +9,9 @@ Reads (from SOAK_DIR, as soak48.sh writes them):
   heartbeats.txt  the product's own heartbeat lines, with RSS     (optional)
   latency.tsv     epoch phase metric type ms                      (optional)
 Writes SOAK_DIR/plots/rss.svg, cpu.svg and latency.svg (if latency.tsv exists).
+
+With --bench, reads BENCH_DIR/idle.tsv and latency-<mode>-<idle|loaded>.tsv
+(tools/pollbench.sh) and writes plots/bench-latency.svg and bench-idle.svg.
 
 Standard library only, so it runs on the Pi at the end of the soak. This is
 evaluation tooling, never part of the box's core path. Exit: 0 ok, 1 bad or
@@ -30,10 +34,12 @@ LEAK_PAD_KB = 64  # the leak threshold: RSS panels never zoom in closer than thi
 STYLE = """
 <style>
   svg { --surface:#fcfcfb; --text:#0b0b0b; --text2:#52514e; --muted:#8a8984;
-        --grid:#e4e3df; --band:#efeeea; --s1:#2a78d6; --s2:#eb6834; }
+        --grid:#e4e3df; --band:#efeeea; --s1:#2a78d6; --s2:#eb6834;
+        --s3:#1baf7a; --s4:#eda100; }
   @media (prefers-color-scheme: dark) {
     svg { --surface:#1a1a19; --text:#f0efec; --text2:#c3c2b7; --muted:#8a8984;
-          --grid:#33332f; --band:#262624; --s1:#3987e5; --s2:#d95926; }
+          --grid:#33332f; --band:#262624; --s1:#3987e5; --s2:#d95926;
+          --s3:#199e70; --s4:#c98500; }
   }
   .bg { fill: var(--surface); }
   text { font: 12px system-ui, -apple-system, sans-serif; fill: var(--text2); }
@@ -45,7 +51,10 @@ STYLE = """
   .s1 { stroke: var(--s1); fill: none; stroke-width: 2; stroke-linejoin: round; }
   .s2 { stroke: var(--s2); fill: none; stroke-width: 2; stroke-linejoin: round; }
   .d2 { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
-  .k1 { fill: var(--s1); } .k2 { fill: var(--s2); }
+  .s3 { stroke: var(--s3); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: var(--s4); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .k1 { fill: var(--s1); } .k2 { fill: var(--s2); } .k3 { fill: var(--s3); } .k4 { fill: var(--s4); }
+  .bar { fill: var(--s1); }
 </style>"""
 
 
@@ -294,9 +303,97 @@ def latency_plot(d, lat):
         "Latency distributions, idle vs loaded CPU")
 
 
+def bench_modes(d):
+    """Modes in run order, from idle.tsv (first column)."""
+    rows = read_rows(os.path.join(d, "idle.tsv"), 7, header=True)
+    if not rows:
+        raise BadInput(f"{os.path.join(d, 'idle.tsv')}: missing or empty")
+    return rows
+
+
+def bench_latency(d, modes):
+    """Detection-latency CDF per mode: one panel with the CPU idle, one loaded."""
+    if len(modes) > 4:
+        raise BadInput("more than 4 modes: the latency plot has 4 colors")
+    groups, allv = {}, []
+    for m in modes:
+        for cpu in ("idle", "loaded"):
+            rows = read_rows(os.path.join(d, f"latency-{m}-{cpu}.tsv"), 6, header=True) or []
+            vs = sorted(v for v in (num(r[3]) for r in rows if r[5] != "missed") if v and v > 0)
+            groups[(m, cpu)] = (vs, sum(1 for r in rows if r[5] == "missed"))
+            allv += vs
+    lo = 10 ** math.floor(math.log10(min(allv))) if allv else 1
+    hi = 10 ** math.ceil(math.log10(max(allv))) if allv else 1000
+    if hi <= lo:
+        hi = lo * 10
+    half = W // 2
+    body = [f'<text class="title" x="{LM}" y="20">PIR detection latency, interrupts vs polling '
+            f'(empirical CDF: fraction of pulses detected within x ms)</text>']
+    for i, cpu in enumerate(("idle", "loaded")):
+        x0 = i * half
+        p = Panel(40, lo, hi, 0, 1, xlog=True, width=half, x0=x0)
+        p.frame(f"CPU {cpu}: ms, log scale", "",
+                [10 ** k for k in range(int(math.log10(lo)), int(math.log10(hi)) + 1)], [0, 0.5, 1])
+        items = []
+        for j, m in enumerate(modes):
+            vs, missed = groups[(m, cpu)]
+            items.append((f"k{j + 1}", f"{m} n={len(vs)}" + (f", {missed} missed" if missed else "")))
+            if vs:
+                pts = [(vs[0], 0)] + [(v, (k + 1) / len(vs)) for k, v in enumerate(vs)]
+                p.line(pts, f"s{j + 1}", f"{m}, CPU {cpu}: n={len(vs)}, median {fmt(vs[len(vs) // 2])} ms, "
+                       f"max {fmt(vs[-1])} ms", step=True)
+        body += p.out
+        for j, (cls, label) in enumerate(items):
+            legend(body, x0 + LM, 40 + PANEL_H + 8 + 18 * j, [(cls, label)])
+    svg(os.path.join(d, "plots", "bench-latency.svg"), 40 + PANEL_H + 8 + 18 * len(modes) + 10, body,
+        "PIR detection latency, interrupts vs polling")
+
+
+def bench_idle(d, rows):
+    """Idle cost per mode: wakeups/s (log scale) and CPU %, each its own bar chart."""
+    body = [f'<text class="title" x="{LM}" y="20">pird idle cost per mode (line held inactive)</text>']
+    bar_h, gap, y = 22, 10, 40
+    for col, title, logx in ((3, "wakeups per second (log scale)", True), (2, "CPU, % of one core", False)):
+        vals = [max(num(r[col]) or 0, 0) for r in rows]
+        top = max(vals + [1e-9])
+        body.append(f'<text class="title" x="{LM}" y="{y + 14}">{title}</text>')
+        y += 26
+        left, right = LM + 40, W - RM - 90
+        lo = 0.1 if logx else 0
+        hi = 10 ** math.ceil(math.log10(max(top, 1))) if logx else top * 1.1
+        for r, v in zip(rows, vals):
+            if logx:
+                frac = 0 if v <= lo else (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
+            else:
+                frac = v / hi if hi > 0 else 0
+            wbar = max(frac * (right - left), 1)
+            body.append(f'<text x="{left - 8}" y="{y + 15}" text-anchor="end">{escape(r[0])}</text>')
+            body.append(f'<rect class="bar" x="{left}" y="{y}" width="{wbar:.1f}" height="{bar_h}" rx="4">'
+                        f'<title>{escape(r[0])}: {escape(r[col])}</title></rect>')
+            body.append(f'<text x="{left + wbar + 6:.1f}" y="{y + 15}">{escape(r[col])}</text>')
+            y += bar_h + gap
+        y += 16
+    svg(os.path.join(d, "plots", "bench-idle.svg"), y, body, "pird idle cost per mode")
+
+
+def bench_main(d):
+    rows = bench_modes(d)
+    os.makedirs(os.path.join(d, "plots"), exist_ok=True)
+    bench_latency(d, [r[0] for r in rows])
+    bench_idle(d, rows)
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--bench":
+        try:
+            bench_main(sys.argv[2])
+        except (BadInput, OSError, ValueError) as e:
+            print(f"plot_soak: {e}", file=sys.stderr)
+            return 1
+        print(f"plot_soak: plots in {os.path.join(sys.argv[2], 'plots')}")
+        return 0
     if len(sys.argv) != 2:
-        print("usage: plot_soak.py SOAK_DIR", file=sys.stderr)
+        print("usage: plot_soak.py SOAK_DIR | plot_soak.py --bench BENCH_DIR", file=sys.stderr)
         return 2
     d = sys.argv[1]
     try:

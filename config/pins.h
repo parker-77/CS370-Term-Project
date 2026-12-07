@@ -30,5 +30,11 @@
  */
 #define PINS_HX711_DOUT     5u
 #define PINS_HX711_SCK      6u
+/*
+ * Bench only (make pollbench, evaluation #4), never used by the box: GPIO27
+ * (pin 13) drives the PIR input through a jumper from pin 13 to pin 15. The
+ * PIR's plug must be out while it is fitted, or the two outputs fight.
+ */
+#define PINS_BENCH_STIM_LINE 27u
 
 #endif
