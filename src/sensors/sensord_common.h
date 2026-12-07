@@ -7,7 +7,8 @@
  *   reconnect; SM_SENSOR_FAULT just before exiting on a sensor fault.
  *
  * Readings are queued while logicd is unreachable and sent after the next
- * HELLO. Flags both daemons take: --sock PATH, --hb-fd N, --stdout.
+ * HELLO. A closed connection (logicd restarted) is noticed within a heartbeat,
+ * even with nothing to send, and the sensor reconnects and vouches again. Flags both daemons take: --sock PATH, --hb-fd N, --stdout.
  */
 #ifndef SENSORD_COMMON_H
 #define SENSORD_COMMON_H
@@ -65,6 +66,7 @@ struct bq_daemon {
 	unsigned int q_head;
 	unsigned int q_len;
 	uint32_t dropped;
+	uint32_t unexpected; /* messages logicd sent us; it never should */
 };
 
 void bq_log(enum bq_level level, const char *fmt, ...)
