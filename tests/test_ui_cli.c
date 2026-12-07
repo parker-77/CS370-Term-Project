@@ -429,6 +429,174 @@ static void test_control_bad_usage_runs_nothing(void)
     box_free(&b);
 }
 
+/* ---- tare and calibrate ---- */
+
+static void test_tare_stops_the_core_runs_scaled_then_starts_it_again(void)
+{
+    box b;
+    result r;
+
+    /* no_procs: once systemd has stopped the core its daemons are gone. */
+    box_init(&b, OPTS(.no_procs = true));
+    r = ctl(&b, "tare", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.control_log, "stop bouquetd.service\nstart bouquetd.service\n") == 0);
+    CHECK(strcmp(b.fm.tool_log, "/usr/local/bin/scaled --tare --state-dir /var/lib/bouquet\n") == 0);
+    CHECK(contains(r.out, "stopping bouquetd.service"));
+    CHECK(contains(r.out, "tare saved in /var/lib/bouquet"));
+    CHECK(contains(r.out, "started bouquetd.service"));
+    CHECK(r.err[0] == '\0');
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_tare_force_and_paths(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(.no_procs = true));
+    r = ctl(&b, "tare", "--force", "--bin-dir", "build", "--state-dir=/tmp/cal", "--unit", "core-test.service",
+            NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.tool_log, "build/scaled --tare --force --state-dir /tmp/cal\n") == 0);
+    CHECK(strcmp(b.fm.control_log, "stop core-test.service\nstart core-test.service\n") == 0);
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_calibrate_scale_and_pir_run_the_right_tool(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(.no_procs = true));
+    r = ctl(&b, "calibrate", "scale", "1000", "450", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.tool_log, "/usr/local/bin/scaled --calibrate 1000 450 --state-dir /var/lib/bouquet\n") == 0);
+    CHECK(contains(r.out, "scale calibration saved"));
+    result_free(&r);
+
+    b.fm.tool_log[0] = '\0';
+    r = ctl(&b, "calibrate", "pir", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.tool_log, "/usr/local/bin/pird --calibrate --state-dir /var/lib/bouquet\n") == 0);
+    CHECK(contains(r.out, "PIR calibration saved"));
+    result_free(&r);
+
+    b.fm.tool_log[0] = '\0';
+    r = ctl(&b, "calibrate", "--quiet", "60", "pir", NULL);
+    CHECK(r.code == 0);
+    CHECK(strcmp(b.fm.tool_log, "/usr/local/bin/pird --calibrate --quiet 60 --state-dir /var/lib/bouquet\n") == 0);
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_tare_leaves_a_stopped_core_stopped(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(.active = "inactive", .sub = "dead", .no_procs = true));
+    r = ctl(&b, "tare", NULL);
+    CHECK(r.code == 0);
+    CHECK(b.fm.control_log[0] == '\0'); /* neither stopped nor started */
+    CHECK(contains(b.fm.tool_log, "scaled --tare"));
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_a_failed_tool_exits_6_and_the_core_still_comes_back(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(.no_procs = true));
+    b.fm.tool_rc = 3; /* scaled refused the reading */
+    r = ctl(&b, "tare", NULL);
+    CHECK(r.code == 6);
+    CHECK(strcmp(b.fm.control_log, "stop bouquetd.service\nstart bouquetd.service\n") == 0);
+    CHECK(contains(r.err, "scaled exited with 3: tare not saved"));
+    CHECK(!contains(r.out, "saved in"));
+    CHECK(contains(r.out, "started bouquetd.service"));
+    result_free(&r);
+
+    b.fm.control_log[0] = '\0';
+    b.fm.tool_rc = -1; /* not installed */
+    r = ctl(&b, "calibrate", "pir", NULL);
+    CHECK(r.code == 6);
+    CHECK(contains(r.err, "pird not found"));
+    CHECK(strcmp(b.fm.control_log, "stop bouquetd.service\nstart bouquetd.service\n") == 0);
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_a_core_that_will_not_stop_means_no_tool(void)
+{
+    box b;
+    result r;
+
+    box_init(&b, OPTS(.no_procs = true));
+    fk_fmt(b.fm.control_fail, sizeof b.fm.control_fail, "bouquetd.service");
+    r = ctl(&b, "tare", NULL);
+    CHECK(r.code == 5);
+    CHECK(strcmp(b.fm.control_log, "stop bouquetd.service\n") == 0); /* no start: it never stopped */
+    CHECK(b.fm.tool_log[0] == '\0');
+    CHECK(contains(r.err, "bouquetctl: stop bouquetd.service: "));
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_a_sensor_held_outside_systemd_is_refused(void)
+{
+    box b;
+    result r;
+
+    /* make run: systemd's unit is stopped but bouquetd's scaled and pird are in /proc. */
+    box_init(&b, OPTS(.active = "inactive", .sub = "dead"));
+    r = ctl(&b, "calibrate", "scale", "1000", "450", NULL);
+    CHECK(r.code == 5);
+    CHECK(contains(r.err, "scaled is still running (pid 817)"));
+    CHECK(b.fm.tool_log[0] == '\0');
+    CHECK(b.fm.control_log[0] == '\0');
+    result_free(&r);
+    box_free(&b);
+}
+
+static void test_tare_calibrate_bad_usage_runs_nothing(void)
+{
+    static const char *const bad[][4] = {
+        { "calibrate", NULL, NULL, NULL },           { "calibrate", "bogus", NULL, NULL },
+        { "calibrate", "scale", NULL, NULL },        { "calibrate", "scale", "1000", NULL },
+        { "calibrate", "scale", "0", "450" },        { "calibrate", "scale", "1000", "lots" },
+        { "calibrate", "scale", "1000", "450" },     /* placeholder, replaced below */
+        { "calibrate", "pir", "--quiet", "2" },      { "calibrate", "pir", "--quiet", "601" },
+        { "calibrate", "scale", "--quiet", "30" },   { "calibrate", "pir", "extra", NULL },
+        { "tare", "now", NULL, NULL },               { "tare", "--json", NULL, NULL },
+        { "tare", "--state-dir", NULL, NULL },       { "tare", "--bin-dir", "", NULL },
+        { "calibrate", "pir", "--force", NULL },     { "tare", "--unit", "-x", NULL },
+    };
+    box b;
+
+    box_init(&b, OPTS(.no_procs = true));
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        result r;
+        if (i == 6) /* a fourth positional after the two weights */
+            r = ctl(&b, "calibrate", "scale", "1000", "450", "9", NULL);
+        else
+            r = ctl(&b, bad[i][0], bad[i][1], bad[i][2], bad[i][3], NULL);
+        if (r.code != 3)
+            fprintf(stderr, "  bouquetctl %s %s %s %s: exit %d\n", bad[i][0], bad[i][1] ? bad[i][1] : "",
+                    bad[i][2] ? bad[i][2] : "", bad[i][3] ? bad[i][3] : "", r.code);
+        CHECK(r.code == 3);
+        CHECK(contains(r.err, "usage"));
+        result_free(&r);
+    }
+    CHECK(b.fm.control_log[0] == '\0');
+    CHECK(b.fm.tool_log[0] == '\0');
+    box_free(&b);
+}
+
 /* ---- usage ---- */
 
 static void check_usage(const char *a, const char *b, const char *c)
@@ -472,6 +640,8 @@ static void test_help_documents_the_exit_codes(void)
     CHECK(contains(r.out, "start") && contains(r.out, "stop") && contains(r.out, "restart"));
     CHECK(contains(r.out, "need root"));
     CHECK(contains(r.out, "  5  "));
+    CHECK(contains(r.out, "tare") && contains(r.out, "calibrate scale") && contains(r.out, "calibrate pir"));
+    CHECK(contains(r.out, "  6  "));
     result_free(&r);
 }
 
@@ -494,6 +664,14 @@ int main(void)
     RUN(test_restart_one_target_with_custom_units);
     RUN(test_a_failed_unit_exits_5_names_it_and_the_rest_is_still_tried);
     RUN(test_control_bad_usage_runs_nothing);
+    RUN(test_tare_stops_the_core_runs_scaled_then_starts_it_again);
+    RUN(test_tare_force_and_paths);
+    RUN(test_calibrate_scale_and_pir_run_the_right_tool);
+    RUN(test_tare_leaves_a_stopped_core_stopped);
+    RUN(test_a_failed_tool_exits_6_and_the_core_still_comes_back);
+    RUN(test_a_core_that_will_not_stop_means_no_tool);
+    RUN(test_a_sensor_held_outside_systemd_is_refused);
+    RUN(test_tare_calibrate_bad_usage_runs_nothing);
     RUN(test_bad_usage_exits_3_like_the_daemons);
     RUN(test_help_documents_the_exit_codes);
     if (check_failures) {

@@ -14,6 +14,9 @@ only runs on Linux: the Raspberry Pi, or WSL or a Linux PC for development.
 | See what happened, in plain English | `./build/bouquetctl events --data-dir run/data` |
 | Install on the Pi | `sudo make install && sudo make install-ui` |
 | Start, stop or restart on the Pi | `sudo bouquetctl start`, `sudo bouquetctl stop`, `sudo bouquetctl restart` |
+| Re-zero the scale (shelf empty) | `sudo bouquetctl tare` |
+| Calibrate the scale from scratch | `sudo bouquetctl calibrate scale 1000 450` (1000 g reference mass, 450 g bouquet) |
+| Calibrate the PIR (motion sensor) | `sudo bouquetctl calibrate pir` |
 
 ## Build
 
@@ -132,6 +135,52 @@ Examples: `sudo bouquetctl restart core`, `sudo bouquetctl stop ui`
 If one unit fails, the others are still tried, and the message names the unit
 that failed.
 
+### Taring and calibrating the sensors (needs root)
+
+These change the box's calibration files in `/var/lib/bouquet`. They run in
+the terminal at the box, because they ask you to empty the shelf or drop a
+test bill and press Enter. They're not on the LAN page, which stays read-only,
+so nobody on the network can re-zero the scale.
+
+| Command | What it does |
+|---|---|
+| `sudo bouquetctl tare` | **Re-zero the scale.** Empty the shelf, press Enter, and the empty reading becomes the new zero. The calibrated gain and bouquet weight are kept. If the shelf reads half a bouquet or more from the old zero, it's refused, since that's a bouquet left on the shelf rather than drift. |
+| `sudo bouquetctl tare --force` | The same, but accepts a big change, e.g. after moving the shelf or swapping its tray. |
+| `sudo bouquetctl calibrate scale REFERENCE_G BOUQUET_G` | **Full scale calibration.** Weighs the empty shelf, then a known reference mass of REFERENCE_G grams. BOUQUET_G is one typical bouquet: half of it is the smallest change counted as a take or a restock. Example: `sudo bouquetctl calibrate scale 1000 450`. Do this once after building the box, or after changing the load cell. |
+| `sudo bouquetctl calibrate pir` | **Calibrate the PIR (motion sensor) in the deposit box.** First it watches the slot for 30 s with nobody there: any trigger means the PIR is too sensitive or sees outside the box. Then you drop a test bill through the slot at least 3 times and press Enter. It times how long the PIR holds after each drop and sets the stuck-line limit from that. |
+| `sudo bouquetctl calibrate pir --quiet 60` | The same with a longer watch of the empty slot (5 to 600 s). |
+
+What happens each time:
+
+1. If `bouquetd.service` is running, it's stopped first, because scaled and pird hold the sensors' GPIO lines.
+2. If scaled or pird is still running outside systemd, e.g. under `make run`, it stops with exit 5. Ctrl-C the `make run` first.
+3. The sensor tool runs in your terminal: `scaled --tare`, `scaled --calibrate` or `pird --calibrate`. Ctrl-C aborts it, and nothing is saved.
+4. The core is started again if it was running before, **even if the tool failed**, so a calibration never leaves the box down. The daemons read the new files as they start.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--state-dir DIR` | `/var/lib/bouquet` | Where `calibration.bin` and `pir_calibration.bin` live. |
+| `--bin-dir DIR` | `/usr/local/bin` | Where scaled and pird are installed. Use `--bin-dir build` to run the ones from a dev build. |
+| `--unit UNIT` | `bouquetd.service` | The core's unit, which is stopped and started again. |
+
+PIR calibration rules (from `src/sensors/pir_logic.c`):
+
+- Any trigger during the quiet watch, or a line stuck active, is refused. Turn the PIR's sensitivity pot down or shield it.
+- Fewer than 3 timed drops is refused.
+- A hold shorter than twice the debounce (100 ms) is refused: turn the time pot up.
+- A hold longer than 20 s is refused, because close deposits would merge: turn the time pot down.
+- The stuck limit is 2 × the longest hold + 10 s, and never lower than the 30 s default.
+- Without `pir_calibration.bin`, or with a damaged one, pird uses the 30 s default, so deposits are still counted.
+
+The tools can also be run directly, with the core stopped:
+
+| Command | What it does |
+|---|---|
+| `scaled --tare [--force] [--state-dir DIR]` | Re-zero, as above. Needs an existing `calibration.bin`. |
+| `scaled --calibrate REFERENCE_G BOUQUET_G [--state-dir DIR]` | Full scale calibration, as above. |
+| `scaled --raw [--state-dir DIR]` | Raw HX711 readings (and grams, if calibrated) until Ctrl-C, as hardware evidence. |
+| `pird --calibrate [--quiet SECONDS] [--state-dir DIR]` | PIR calibration, as above. |
+
 ### Exit codes
 
 | Code | Meaning |
@@ -141,7 +190,8 @@ that failed.
 | 2 | `status`: the core is down (`bouquetd.service` isn't active). |
 | 3 | Bad usage: an unknown verb or option, or a bad value. |
 | 4 | The event log couldn't be read (`events`, `health`). |
-| 5 | `start`, `stop`, `restart`: systemd refused or failed. |
+| 5 | `start`, `stop`, `restart`, `tare`, `calibrate`: systemd refused or failed, or another process still holds the sensor. |
+| 6 | `tare`, `calibrate`: the tool failed, refused the reading, or was aborted. Nothing was saved. |
 
 ## The LAN page: `bouquet_web`
 

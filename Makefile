@@ -227,7 +227,8 @@ GPIO_SRC      := $(if $(filter 1,$(GPIOD_MAJOR)),src/drv/gpio_line_v1.c,$(if $(f
 GPIOD_LIBS    := $(if $(GPIO_SRC),$(shell $(PKG_CONFIG) --cflags --libs libgpiod))
 
 SENSOR_SRC := src/sensors/sensord_common.c src/common/daemon.c src/ipc/msg.c src/log/logrec.c
-PIRD_SRC   := $(SENSOR_SRC) src/sensors/pird.c src/sensors/pir_logic.c $(GPIO_SRC)
+PIRD_SRC   := $(SENSOR_SRC) src/sensors/pird.c src/sensors/pir_logic.c \
+              src/sensors/state_file.c $(GPIO_SRC)
 SCALED_SRC := $(SENSOR_SRC) src/sensors/scaled.c src/sensors/scale_logic.c \
               src/sensors/state_file.c src/drv/hx711.c $(GPIO_SRC)
 
@@ -321,8 +322,9 @@ endif
 
 # ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #
-# Outside the supervisor (DESIGN.md, failure row 21), no graded mechanism.
-# Read-only, except bouquetctl start/stop/restart, which only ask systemd. ui/bouquet_web.c is the product's only networking code; the
+# Outside the supervisor (Design.md, failure row 21), no graded mechanism.
+# Read-only, except bouquetctl start/stop/restart, which only ask systemd, and
+# tare/calibrate, which run scaled's or pird's own calibration mode. ui/bouquet_web.c is the product's only networking code; the
 # ui_boundary test checks that. The ui tests run in test / asan / memcheck.
 
 DATADIR ?= /var/lib/bouquet
@@ -347,9 +349,10 @@ endif
 
 ui: build/bouquetctl build/bouquet_web
 
+# tare/calibrate run scaled and pird from where `make install` put them.
 build/bouquetctl: $(UI_SRC) ui/bouquetctl.c $(HDRS) $(UI_HDRS)
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(UI_SRC) ui/bouquetctl.c -o $@
+	$(CC) $(CPPFLAGS) -DUI_BIN_DIR='"$(BINDIR)"' $(CFLAGS) $(UI_SRC) ui/bouquetctl.c -o $@
 
 build/bouquet_web: $(UI_SRC) ui/bouquet_web.c $(HDRS) $(UI_HDRS)
 	@mkdir -p build
