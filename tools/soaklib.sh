@@ -66,12 +66,23 @@ inject() {
     echo "${SOAK_NAME:-soak}: kill -9 $name pid $pid"
 }
 
-pass() { printf 'PASS  %s\n' "$*" | tee -a "$SUM"; }
+# While CUR_KILL names an injected fault (and REPORT_DIR is set), results and
+# evidence are also collected per fault, for the fault report.
+kill_note() {
+    [ -n "${CUR_KILL:-}" ] && [ -n "${REPORT_DIR:-}" ] && printf '%s\n' "$1" >>"$REPORT_DIR/.report-$CUR_KILL"
+    return 0
+}
+pass() { printf 'PASS  %s\n' "$*" | tee -a "$SUM"; kill_note "PASS  $*"; }
 fail() {
     printf 'FAIL  %s\n' "$*" | tee -a "$SUM"
+    kill_note "FAIL  $*"
     FAILS=$((FAILS + 1))
 }
-evidence() { [ -n "$1" ] && printf '%s\n' "$1" | sed 's/^/        /' >>"$SUM"; }
+evidence() {
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$1" | sed 's/^/        /' >>"$SUM"
+    kill_note "$(printf '%s\n' "$1" | sed 's/^/        /')"
+}
 
 # Prints "NR: line" for lines of $LOG after line START that match each ERE in
 # turn. Fails unless every pattern matched, in order.
@@ -87,11 +98,13 @@ in_order() {
 
 # Each injected fault: detected, restarted under a new pid and up; logicd
 # marked the sensor faulted, then healthy.
-check_fault() {
-    local name=$1 src=$2 old=${KILL_PID[$1]:-} line=${KILL_LINE[$1]:-} out new
+# The supervisor's side of a kill: killed by signal 9 -> restart -> started -> up.
+# Returns 1 if the fault was never injected.
+check_restart() {
+    local name=$1 old=${KILL_PID[$1]:-} line=${KILL_LINE[$1]:-} out new
     if [ -z "$old" ]; then
         fail "$name: fault not injected (not running at its fault time)"
-        return
+        return 1
     fi
     if out=$(in_order "$line" \
         "supervisor: $name pid $old killed by signal 9" \
@@ -110,7 +123,11 @@ check_fault() {
         fail "$name pid $old: supervisor restart sequence incomplete"
         evidence "$out"
     fi
+}
 
+check_fault() {
+    local name=$1 src=$2 line=${KILL_LINE[$1]:-} out
+    check_restart "$name" || return
     if out=$(in_order "$line" "logicd: sensor $src faulted [(]reason 1[)]" "logicd: sensor $src healthy$"); then
         pass "logicd marked $name (sensor $src) faulted while down, healthy after"
     else
@@ -122,6 +139,7 @@ check_fault() {
 # Both faults, plus each sensor picking up again after its restart.
 check_faults() {
     local out
+    CUR_KILL=scaled
     check_fault scaled "$SRC_SCALED"
     if out=$(in_order "${KILL_LINE[scaled]:-0}" \
         'scaled: INFO saved baseline -?[0-9]+ g' \
@@ -133,6 +151,7 @@ check_faults() {
     fi
     evidence "$out"
 
+    CUR_KILL=pird
     check_fault pird "$SRC_PIRD"
     if out=$(in_order "${KILL_LINE[pird]:-0}" 'pird: INFO sensor checked, sending SENSOR_OK'); then
         pass "pird sent SENSOR_OK again after the restart"
@@ -140,6 +159,7 @@ check_faults() {
         fail "pird did not report SENSOR_OK after the restart"
     fi
     evidence "$out"
+    CUR_KILL=""
 }
 
 # Nothing lost on the way to the log; nobody stormed into OFFLINE.
@@ -459,5 +479,186 @@ AWK
         pass "RSS flat (fitted growth <= ${SOAK_LEAK_KB} kB) over all $judged lifetime(s) of >= $((SOAK_LEAK_MIN_SECS / 3600)) h"
     else
         echo "note  no process lifetime reached $((SOAK_LEAK_MIN_SECS / 3600)) h: RSS growth not judged" | tee -a "$SUM"
+    fi
+}
+
+# ---- logicd and logd kills (evaluation: fault injection) --------------------
+#
+# The caller also sets RECS (wall type value per record, from the raw log) and
+# STOP_LINE (journal.log line where the stop began).
+
+# Last journal line belonging to NAME's kill: just before the next kill, or the stop.
+seg_end() {
+    local me=${KILL_LINE[$1]:-0} end=${STOP_LINE:-$(wc -l <"$LOG")} k
+    for k in "${!KILL_LINE[@]}"; do
+        ((KILL_LINE[$k] > me && KILL_LINE[$k] < end)) && end=${KILL_LINE[$k]}
+    done
+    echo "$end"
+}
+
+# in_order, but every match must fall inside NAME's kill segment.
+seg_order() {
+    local name=$1 out last
+    shift
+    out=$(in_order "${KILL_LINE[$name]:-0}" "$@") || { printf '%s\n' "$out"; return 1; }
+    printf '%s\n' "$out"
+    last=$(printf '%s\n' "$out" | tail -n1 | cut -d: -f1)
+    ((last <= $(seg_end "$name")))
+}
+
+# Lines of NAME's kill segment matching ERE (empty = none).
+seg_grep() {
+    sed -n "$((${KILL_LINE[$1]:-0} + 1)),$(seg_end "$1")p" "$LOG" | grep -E "$2"
+}
+
+# Epoch of NAME's kill, from faults.txt.
+kill_epoch() {
+    awk -F'\t' -v n="$1" 'NR > 1 && $3 == n { print $2; exit }' "$FAULTS"
+}
+
+# A record TYPE (with value VALUE, or any if empty) within 120 s after NAME's kill.
+record_after_kill() {
+    local k
+    k=$(kill_epoch "$1")
+    [ -n "$k" ] || return 1
+    awk -F'\t' -v k="$k" -v t="$2" -v v="$3" '
+        $1 >= k - 1 && $1 <= k + 120 && $2 == t && (v == "" || $3 == v) { print; f = 1; exit }
+        END { exit !f }' "$RECS"
+}
+
+check_fault_logicd() {
+    local out bad hit s n
+    CUR_KILL=logicd
+    if check_restart logicd; then
+        bad=$(seg_grep logicd 'supervisor: logd pid [0-9]+ (killed|exited)')
+        if [ -z "$bad" ]; then
+            pass "logd kept running while logicd was down"
+        else
+            fail "logd went down too after the logicd kill"
+            evidence "$bad"
+        fi
+        for n in pird scaled; do
+            if out=$(seg_order logicd "$n: INFO connected to logicd"); then
+                pass "$n reconnected to the new logicd"
+            else
+                fail "$n did not reconnect to the new logicd"
+            fi
+            evidence "$out"
+        done
+        for s in "$SRC_PIRD" "$SRC_SCALED"; do
+            if out=$(seg_order logicd "logicd: sensor $s healthy$"); then
+                pass "the new logicd accepted sensor $s as healthy"
+            else
+                fail "the new logicd never marked sensor $s healthy"
+            fi
+            evidence "$out"
+        done
+        for s in "$SRC_PIRD" "$SRC_SCALED"; do
+            if hit=$(record_after_kill logicd SENSOR_OK "$s"); then
+                pass "logd recorded SENSOR_OK from sensor $s within 120 s (nothing dropped before logd's HELLO_ACK)"
+                evidence "$hit"
+            else
+                fail "no SENSOR_OK record from sensor $s within 120 s of the logicd kill: events lost"
+            fi
+        done
+    fi
+    CUR_KILL=""
+}
+
+# "up U s" and "events dropped D" from a logicd heartbeat line, as "U D".
+hb_up_dropped() {
+    sed -nE 's/.*logicd: heartbeat: up ([0-9]+) s.*events dropped ([0-9]+).*/\1 \2/p' <<<"$1"
+}
+
+check_fault_logd() {
+    local out bad hit line before after b a
+    CUR_KILL=logd
+    if check_restart logd; then
+        if out=$(seg_order logd 'logd: recovery: [0-9]+ records, 0 skipped, 0 bytes truncated, last seq [0-9]+'); then
+            pass "the new logd scanned the log: nothing skipped or truncated"
+        else
+            fail "the new logd's recovery scan is missing or skipped/truncated records"
+            out=$(seg_grep logd 'logd: recovery: ')
+        fi
+        evidence "$out"
+        bad=$(seg_grep logd 'supervisor: logicd pid [0-9]+ (killed|exited)')
+        if [ -z "$bad" ]; then
+            pass "logicd kept running while logd was down"
+        else
+            fail "logicd went down too after the logd kill"
+            evidence "$bad"
+        fi
+        if hit=$(record_after_kill logd RECOVERY 0); then
+            pass "logd wrote a RECOVERY record (0 skipped) after its restart"
+            evidence "$hit"
+        else
+            fail "no RECOVERY record with 0 skipped within 120 s of the logd kill"
+        fi
+
+        line=${KILL_LINE[logd]}
+        before=$(head -n "$line" "$LOG" | grep -F 'logicd: heartbeat: ' | tail -n1)
+        after=$(tail -n "+$((line + 1))" "$LOG" | grep -F 'logicd: heartbeat: ' | head -n1)
+        b=$(hb_up_dropped "$before")
+        a=$(hb_up_dropped "$after")
+        if [ -z "$b" ] || [ -z "$a" ]; then
+            fail "no logicd heartbeat on both sides of the logd kill: cannot show no events were lost (short run? build with HEARTBEAT_LOG_MS)"
+        elif ((${a% *} <= ${b% *})); then
+            fail "logicd restarted between its heartbeats around the logd kill: events-dropped counts not comparable"
+            evidence "$before"$'\n'"$after"
+        elif ((${a#* } == ${b#* })); then
+            pass "no events lost while logd was down (logicd events dropped ${b#* } before and after)"
+            evidence "$before"$'\n'"$after"
+        else
+            fail "events lost while logd was down: logicd events dropped ${b#* } -> ${a#* }"
+            evidence "$before"$'\n'"$after"
+        fi
+    fi
+    CUR_KILL=""
+}
+
+# ---- staged trials (evaluation: verdict accuracy) ----------------------------
+#
+# SOAK_TRIALS (e.g. "PAID UNPAID PAID") must appear, in order, among the
+# decision records in RECS. Extras are listed, not failed. Writes $1
+# (trials.txt) and sets TRIALS_TABLE.
+check_trials() {
+    local out=$1 res
+    res=$(awk -F'\t' -v want="${SOAK_TRIALS:-PAID UNPAID PAID}" -v phases="${PHASES:-/dev/null}" '
+        BEGIN {
+            OFS = "\t"; n = split(want, w, " "); i = 1
+            while ((getline row < phases) > 0) { split(row, p, "\t"); np++; s[np] = p[1]; e[np] = p[2]; k[np] = p[3] }
+            print "wall_s", "decision", "grams", "phase", "match" > "/dev/stderr"
+        }
+        $2 == "PAID" || $2 == "UNPAID" || $2 == "UNKNOWN" || $2 == "DONATION" {
+            ph = "none"
+            for (j = 1; j <= np; j++) if ($1 >= s[j] && $1 < e[j]) { ph = k[j]; break }
+            if (i <= n && $2 == w[i]) { tag = "expected #" i; got[w[i]]++; i++ }
+            else { tag = "extra"; extra[$2]++; nx++ }
+            print $1, $2, $3, ph, tag > "/dev/stderr"
+        }
+        END {
+            for (j = 1; j <= n; j++) nexp[w[j]]++
+            printf "MATCHED %d %d %s\n", i - 1, n, (i <= n) ? w[i] " (expected #" i ")" : "-"
+            printf "%-9s %8s %9s %6s\n", "decision", "expected", "confirmed", "extra"
+            split("PAID UNPAID UNKNOWN DONATION", t, " ")
+            for (j = 1; j <= 4; j++)
+                if (nexp[t[j]] || extra[t[j]])
+                    printf "%-9s %8d %9d %6d\n", t[j], nexp[t[j]], got[t[j]], extra[t[j]]
+            printf "EXTRAS %d\n", nx
+        }' "$RECS" 2>"$out")
+    local m k n first extras
+    read -r _ k n first <<<"$(grep '^MATCHED' <<<"$res")"
+    extras=$(sed -n 's/^EXTRAS //p' <<<"$res")
+    TRIALS_TABLE=$(grep -vE '^(MATCHED|EXTRAS) ' <<<"$res")
+    if ((k == n)); then
+        pass "accuracy: $k/$n expected decisions (${SOAK_TRIALS:-PAID UNPAID PAID}) confirmed in order; $extras extra decision(s)"
+    else
+        fail "accuracy: matched $k/$n expected decisions in order; never saw $first"
+    fi
+    m=$(awk -F'\t' 'NR > 1 && $5 ~ /^expected/' "$out")
+    evidence "$m"
+    if ((extras > 0)); then
+        echo "note  extra decisions (not part of the staged trials):" | tee -a "$SUM"
+        awk -F'\t' 'NR > 1 && $5 == "extra"' "$out" | sed 's/^/        /' | tee -a "$SUM"
     fi
 }

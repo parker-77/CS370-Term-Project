@@ -211,7 +211,7 @@ help:
 	@echo "install: sudo make install [PREFIX=/usr/local] [DESTDIR=]  (Linux)"
 	@echo "         sudo make install-ui                            bouquetctl + the LAN page"
 	@echo "soak:    make soakcheck [SOAK_SECS=3600]                   (on the Pi, live sensors)"
-	@echo "         make soak48 [SOAK48_SECS=172800] [SOAK48_OUT=soak48] [SOAK48_LOAD_SECS=3600] (installed box; evidence in soak48/)"
+	@echo "         make soak48 [SOAK48_SECS=172800] [SOAK48_OUT=soak48] [SOAK48_LOAD_SECS=3600] [SOAK48_TRIALS='PAID UNPAID PAID'] (installed box; evidence in soak48/)"
 	@echo "run:     make run                                        build all, run the box here (Ctrl-C stops)"
 	@echo "         sudo bouquetctl start|stop|restart               on the Pi, through systemd"
 	@echo "all commands: COMMANDS.md"
@@ -335,13 +335,14 @@ endif
 SOAK48_SECS ?= 172800
 SOAK48_OUT  ?= soak48
 SOAK48_LOAD_SECS ?= 3600
+SOAK48_TRIALS ?= PAID UNPAID PAID
 
 .PHONY: soak48
 
 ifeq ($(shell uname -s),Linux)
 soak48: build/bouquetd build/logd build/logicd build/pird build/scaled build/bouquetctl
 	sudo systemd-run --unit=bouquet-soak48 --collect -p WorkingDirectory="$(CURDIR)" \
-		-E SOAK_SECS=$(SOAK48_SECS) -E SOAK_LOAD_SECS=$(SOAK48_LOAD_SECS) -E SOAK_OUT="$(abspath $(SOAK48_OUT))" \
+		-E SOAK_SECS=$(SOAK48_SECS) -E SOAK_LOAD_SECS=$(SOAK48_LOAD_SECS) -E SOAK_TRIALS="$(SOAK48_TRIALS)" -E SOAK_OUT="$(abspath $(SOAK48_OUT))" \
 		-E SOAK_USER="$$(id -un)" -E BINDIR="$(BINDIR)" \
 		-E SOAK_HB_SECS=$(if $(HEARTBEAT_LOG_MS),$$(( $(HEARTBEAT_LOG_MS) / 1000 )),3600) \
 		/bin/bash "$(CURDIR)/tools/soak48.sh" "$(CURDIR)/build"
