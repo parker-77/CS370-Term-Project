@@ -20,11 +20,15 @@
 #   faults.txt      what was killed and when     samples.tsv  RSS, fds, bytes written
 #   meta.txt        commit, binaries' sha256, host, where the old log was moved
 #   heartbeats.txt  the startup line and every heartbeat line, from journal.log
+#   phases.txt      CPU load phases: start end idle|loaded cpu_busy_pct
+#   latency.txt     every "latency:" line from journal.log, with its epoch time
+#   latency.tsv     one latency sample per row: epoch phase metric type ms
 #   summary.txt     PASS/FAIL per check, with the lines that prove it
 #
 # Environment: SOAK_SECS (default 172800), SOAK_OUT, SOAK_USER (owner of the
 # output), BINDIR (where make install put the binaries, default /usr/local/bin),
-# SOAK_HB_SECS (the heartbeat log interval the binaries were built with, 3600).
+# SOAK_HB_SECS (the heartbeat log interval the binaries were built with, 3600),
+# SOAK_LOAD_SECS (length of each CPU phase, 3600: idle, loaded, idle, ...).
 # Exit: 0 all checks pass, 1 a check failed, 2 could not run.
 
 set -u
@@ -36,6 +40,7 @@ OUT=${SOAK_OUT:-$ROOT/soak48}
 SOAK_USER=${SOAK_USER:-}
 BINDIR=${BINDIR:-/usr/local/bin}
 SOAK_HB_SECS=${SOAK_HB_SECS:-3600}
+SOAK_LOAD_SECS=${SOAK_LOAD_SECS:-3600}
 SOAK_NAME=soak48
 UNIT=bouquetd.service
 SAMPLE_SECS=60
@@ -140,6 +145,7 @@ check_startup_and_heartbeats() {
 ((BASH_VERSINFO[0] >= 5)) || die "needs bash 5 or newer"
 [ "$(id -u)" -eq 0 ] || die "needs root: run it with make soak48"
 [[ $SOAK_SECS =~ ^[0-9]+$ ]] && ((SOAK_SECS >= 180)) || die "SOAK_SECS must be a number >= 180"
+[[ $SOAK_LOAD_SECS =~ ^[0-9]+$ ]] && ((SOAK_LOAD_SECS >= 60)) || die "SOAK_LOAD_SECS must be a number >= 60"
 command -v systemctl >/dev/null && command -v journalctl >/dev/null || die "needs systemd"
 systemctl cat "$UNIT" >/dev/null 2>&1 || die "$UNIT is not installed: sudo make install"
 for n in bouquetd logd logicd scaled pird bouquetctl; do
@@ -168,9 +174,14 @@ SAMPLES="$OUT/samples.tsv"
 FAULTS="$OUT/faults.txt"
 META="$OUT/meta.txt"
 RECS="$OUT/.records.tsv" # scratch: wall, type, value per record; removed at exit
+PHASES="$OUT/phases.txt"
+LATIN="$OUT/latency.txt"
+LATTSV="$OUT/latency.tsv"
+LOAD_PIDS=()
 
 FOLLOW=""
 cleanup() {
+    load_stop # a failed soak never leaves the CPU loaded
     if [ -n "$FOLLOW" ]; then
         kill "$FOLLOW" 2>/dev/null
         wait "$FOLLOW" 2>/dev/null
@@ -186,6 +197,7 @@ trap 'echo "soak48: interrupted; the box is left as it is" >&2; exit 2' INT TERM
 {
     echo "started   $(date '+%F %T %z')"
     echo "soak_secs $SOAK_SECS"
+    echo "load_secs $SOAK_LOAD_SECS (CPU phases: idle, loaded, ...; $(nproc) busy loops when loaded)"
     echo "host      $(uname -a)"
     echo "commit    $(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse HEAD 2>/dev/null)"
     echo "worktree  (git status --short; empty = clean)"
@@ -220,6 +232,8 @@ FOLLOW=$!
 sleep 1
 
 START=$EPOCHSECONDS
+: >"$PHASES"
+phase_begin idle
 "$CTL" start core || die "bouquetctl start core failed; see $LOG"
 BQ=$(main_pid)
 BQ_FIRST=$BQ
@@ -262,6 +276,8 @@ while ((EPOCHSECONDS - START < SOAK_SECS)); do
             inject pird
             done2=1
         fi
+        if (((elapsed / SOAK_LOAD_SECS) % 2 == 1)); then want=loaded; else want=idle; fi
+        [ "$want" = "$PHASE_KIND" ] || phase_begin "$want"
         if ((EPOCHSECONDS >= next_sample)); then
             sample
             next_sample=$((next_sample + SAMPLE_SECS))
@@ -273,6 +289,7 @@ done
 # ---- stop, save the raw log, back into service -----------------------------
 
 sample
+phase_end
 NRESTARTS1=$(systemctl show -p NRestarts --value "$UNIT")
 STOP_LINE=$(wc -l <"$LOG")
 STOP_EPOCH=$EPOCHSECONDS
@@ -330,6 +347,14 @@ fi
 check_faults
 check_no_loss
 check_startup_and_heartbeats
+
+# Latency samples, tagged with the CPU phase they fell in. Taken from
+# journal.log (followed live, so rotation cannot lose them); one date call.
+grep -F ' latency: ' "$LOG" >"$OUT/.lat-lines"
+cut -d' ' -f1 "$OUT/.lat-lines" | date -f - +%s.%N | paste - "$OUT/.lat-lines" >"$LATIN"
+rm -f "$OUT/.lat-lines"
+check_phases
+check_latency "$LATIN" "$LATTSV"
 
 if ((STOP_RC == 0)) && [ "$RESULT" = success ]; then
     pass "the core stopped cleanly (systemd Result=$RESULT)"
@@ -429,6 +454,14 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     printf '%s\n' "$HB_TABLE"
     echo
     echo "logicd's counts at its last heartbeat: ${HB_LAST:-none}"
+    echo
+    echo "latency in ms by CPU phase (detect: sensor event -> logicd; store: event -> logd write();"
+    echo "durable: logd recv -> fdatasync; detect-pird includes pird's debounce hold,"
+    echo "detect-scaled starts after the scale's steady hold):"
+    printf '%s\n' "$LAT_TABLE"
+    echo
+    echo "CPU phases (start end kind busy%):"
+    sed 's/^/  /' "$PHASES"
     echo
     echo "faults injected:"
     sed 's/^/  /' "$FAULTS"

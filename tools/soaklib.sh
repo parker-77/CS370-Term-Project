@@ -205,3 +205,132 @@ check_stability() {
     fi
     TABLE=$(printf '%s\n' "$TABLE" | grep -v '^FDS_CHANGED')
 }
+
+# ---- CPU load phases and latency distributions (evaluation: latency) --------
+#
+# The caller sets PHASES (phases.txt: start_epoch end_epoch idle|loaded
+# cpu_busy_pct, one row per phase) and declares LOAD_PIDS=().
+
+# "busy total" jiffies over all CPUs, from /proc/stat (idle + iowait is idle).
+cpu_ticks() {
+    awk '$1 == "cpu" { t = 0; for (i = 2; i <= NF; i++) t += $i
+                       print t - $5 - $6, t; exit }' /proc/stat
+}
+
+# One CPU-bound busy loop per core, at the daemons' own (default) priority.
+load_start() {
+    local i
+    for ((i = 0; i < $(nproc); i++)); do
+        sh -c 'while :; do :; done' &
+        LOAD_PIDS+=($!)
+    done
+}
+
+load_stop() {
+    ((${#LOAD_PIDS[@]} > 0)) || return 0
+    kill "${LOAD_PIDS[@]}" 2>/dev/null
+    wait "${LOAD_PIDS[@]}" 2>/dev/null
+    LOAD_PIDS=()
+}
+
+PHASE_KIND="" PHASE_T0=0 PHASE_TICKS0=""
+TAB=$'\t'
+
+# Begins phase KIND (idle|loaded) now, closing the current one first.
+phase_begin() {
+    phase_end
+    PHASE_KIND=$1 PHASE_T0=$EPOCHSECONDS PHASE_TICKS0=$(cpu_ticks)
+    [ "$PHASE_KIND" = loaded ] && load_start
+    echo "${SOAK_NAME:-soak}: $PHASE_KIND phase from $(date '+%F %T')"
+}
+
+# Ends the current phase (if any): stops its load, writes its row to PHASES.
+phase_end() {
+    local t1
+    [ -n "$PHASE_KIND" ] || return 0
+    t1=$(cpu_ticks)
+    load_stop
+    awk -v a="$PHASE_TICKS0" -v b="$t1" -v s="$PHASE_T0" -v e="$EPOCHSECONDS" -v k="$PHASE_KIND" '
+        BEGIN { split(a, x, " "); split(b, y, " ")
+                busy = y[2] > x[2] ? 100 * (y[1] - x[1]) / (y[2] - x[2]) : 0
+                printf "%d\t%d\t%s\t%.1f\n", s, e, k, busy }' >>"$PHASES"
+    PHASE_KIND=""
+}
+
+# Every phase really was what it says: loaded >= 90% CPU busy, idle < 25%.
+# Phases under 60 s (the tail of a run) are listed but not judged.
+check_phases() {
+    local bad
+    bad=$(awk -F'\t' '$2 - $1 >= 60 && (($3 == "loaded" && $4 < 90) || ($3 == "idle" && $4 >= 25))' "$PHASES")
+    if [ -z "$bad" ]; then
+        pass "CPU load phases: $(awk -F'\t' '{ n[$3]++ } END { printf "%d idle, %d loaded", n["idle"], n["loaded"] }' "$PHASES"), each as intended (loaded >= 90% busy, idle < 25%)"
+    else
+        fail "CPU load phases not as intended (start end kind busy%):"
+        evidence "$bad"
+    fi
+}
+
+# LATIN: "epoch<TAB>journal line" for each "latency:" line. Writes LATTSV
+# (epoch phase metric type ms; ms "?" kept as-is), checks there are samples
+# under both kinds of phase, and sets LAT_TABLE: n/min/p50/p90/p99/max per
+# metric and phase, nearest-rank, p99 only with n >= 100.
+check_latency() {
+    local latin=$1 lattsv=$2 bad untimed metric kind
+    awk -F'\t' -v phases="$PHASES" '
+        BEGIN { OFS = "\t"; print "epoch", "phase", "metric", "type", "ms"
+                while ((getline row < phases) > 0) { split(row, p, "\t"); n++; s[n] = p[1]; e[n] = p[2]; k[n] = p[3] } }
+        {
+            i = index($2, "latency: "); if (!i) next
+            split(substr($2, i + 9), w, " ")
+            if (w[1] != "detect" && w[1] != "store" && w[1] != "durable") next
+            m = w[1]; if (m == "detect") m = "detect-" w[3]
+            nw = 0; for (j in w) nw++
+            ph = "none"
+            for (j = 1; j <= n; j++) if ($1 >= s[j] && $1 < e[j]) { ph = k[j]; break }
+            print int($1), ph, m, w[2], w[nw - 1]
+        }' "$latin" >"$lattsv"
+
+    untimed=$(grep -c 'samples not timed' "$latin")
+    if ((untimed == 0)); then
+        pass "latency: every stored record was timed (no 'samples not timed')"
+    else
+        fail "latency: $untimed 'samples not timed' line(s)"
+        evidence "$(grep 'samples not timed' "$latin" | cut -f2)"
+    fi
+    bad=$(awk -F'\t' 'NR > 1 && $5 == "?"' "$lattsv" | wc -l)
+    ((bad == 0)) || fail "latency: $bad sample(s) with an event time after the measurement (ms ?)"
+    for metric in detect store; do
+        bad=""
+        for kind in idle loaded; do
+            awk -F'\t' -v m="$metric" -v k="$kind" 'index($3, m) == 1 && $2 == k { f = 1 } END { exit !f }' \
+                "$lattsv" || bad="$bad $kind"
+        done
+        if [ -z "$bad" ]; then
+            pass "latency: $metric samples under both idle and loaded CPU"
+        else
+            fail "latency: no $metric samples under:$bad CPU (run staged trials in both kinds of phase)"
+        fi
+    done
+
+    LAT_TABLE=$(lat_table "$lattsv")
+}
+
+# n/min/p50/p90/p99/max per metric and phase from LATTSV (nearest rank).
+lat_table() {
+    printf '%-14s %-6s %5s %9s %9s %9s %9s %9s\n' metric phase n min p50 p90 p99 max
+    awk -F'\t' 'NR > 1 && $2 != "none" && $5 != "?" { print $3 "\t" $2 "\t" $5 }' "$1" |
+        sort -t "$TAB" -k1,1 -k2,2 -k3,3g |
+        awk -F'\t' -f <(cat <<'AWK'
+function rank(p) { r = p * c; return (r > int(r)) ? int(r) + 1 : int(r) }
+function flush() {
+    if (!c) return
+    p99 = (c >= 100) ? sprintf("%9.3f", v[rank(0.99)]) : sprintf("%9s", "n/a")
+    printf "%-14s %-6s %5d %9.3f %9.3f %9.3f %s %9.3f\n", km, kp, c, v[1], v[rank(0.5)], v[rank(0.9)], p99, v[c]
+    c = 0
+}
+$1 != km || $2 != kp { flush(); km = $1; kp = $2 }
+{ v[++c] = $3 + 0 }
+END { flush() }
+AWK
+)
+}

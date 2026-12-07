@@ -247,9 +247,27 @@ static msg_result on_hello(session *ss, conn *c, const sensor_msg *m)
     return MSG_KEEP;
 }
 
+/*
+ * Evaluation: event -> detection latency, from the sensor's event time (PIR:
+ * kernel edge time; scale: steady decision) to logicd receiving it.
+ */
+static void log_detect_latency(const char *what, int src, const sensor_msg *m,
+                               uint64_t rx_ns)
+{
+    const char *who = src == SM_SRC_PIRD ? "pird" : "scaled";
+
+    if (m->mono_ns > rx_ns)
+        daemon_say("latency: detect %s %s seq %u event->logicd ms ?", what, who,
+                   (unsigned)m->seq);
+    else
+        daemon_say("latency: detect %s %s seq %u event->logicd %.3f ms", what, who,
+                   (unsigned)m->seq, (double)(rx_ns - m->mono_ns) / 1e6);
+}
+
 static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
 {
     int src = c->src;
+    uint64_t rx_ns = daemon_now_ns();
     logic_actions a;
 
     if (c->seen && m->seq <= c->last_seq) {
@@ -277,11 +295,13 @@ static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
 
     switch ((sm_type)m->type) {
     case SM_DEPOSIT:
+        log_detect_latency("DEPOSIT", src, m, rx_ns);
         log_event(ss, LOG_T_DEPOSIT, m->mono_ns, m->value);
         logic_deposit(&ss->ls, m->mono_ns, &a);
         queue_verdicts(ss, &a);
         break;
     case SM_WEIGHT_DELTA:
+        log_detect_latency("WEIGHT_DELTA", src, m, rx_ns);
         log_event(ss, LOG_T_WEIGHT_DELTA, m->mono_ns, m->value);
         logic_weight_delta(&ss->ls, m->mono_ns, m->value, &a);
         queue_verdicts(ss, &a);

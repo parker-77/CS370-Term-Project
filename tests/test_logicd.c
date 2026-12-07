@@ -225,6 +225,98 @@ static void scenario_heartbeat_counts(void)
     }
 }
 
+/*
+ * Lines in proc.err that contain tag, each followed by a number of ms >= 0
+ * after " ms" is stripped (e.g. "event->logicd 63.412 ms"). Returns the count;
+ * *bad counts lines whose value is missing or negative.
+ */
+static int latency_lines(const env *e, const char *tag, int *bad)
+{
+    char path[200];
+    size_t len;
+    unsigned char *b;
+    char *text;
+    int n = 0;
+
+    snprintf(path, sizeof path, "%s/proc.err", e->dir);
+    b = read_file(path, &len);
+    text = malloc(len + 1);
+    CHECK(text != NULL);
+    if (!text) {
+        free(b);
+        return 0;
+    }
+    memcpy(text, b, len);
+    text[len] = '\0';
+    free(b);
+    for (char *q = text; (q = strstr(q, tag)) != NULL; q++) {
+        char *eol = strchr(q, '\n');
+        char *ms;
+        double v;
+
+        if (eol)
+            *eol = '\0';
+        n++;
+        ms = strstr(q, " ms");
+        while (ms && strstr(ms + 1, " ms"))
+            ms = strstr(ms + 1, " ms");
+        if (!ms || ms == q) {
+            (*bad)++;
+        } else {
+            char *num = ms;
+            while (num > q && num[-1] != ' ')
+                num--;
+            if (sscanf(num, "%lf", &v) != 1 || v < 0)
+                (*bad)++;
+        }
+        if (eol)
+            *eol = '\n';
+    }
+    free(text);
+    return n;
+}
+
+/* Evaluation latency lines: detect in logicd, store and durable in logd. */
+static void scenario_latency_lines(void)
+{
+    rig r;
+    sensor pird, scaled;
+    int bad = 0, unused = 0;
+
+    rig_up(&r, "400");
+    sensor_connect(&pird, r.e.logicd_sock, SM_SRC_PIRD);
+    sensor_connect(&scaled, r.e.logicd_sock, SM_SRC_SCALED);
+    ready(&pird);
+    ready(&scaled);
+    nap_ms(100);
+    take(&scaled, 450);
+    nap_ms(50);
+    sensor_send(&pird, SM_DEPOSIT, 85);
+    CHECK(wait_decisions(&r.e, 1, 5000));
+    nap_ms(500); /* past LOG_FLUSH_MS: every record has been written */
+
+    CHECK(latency_lines(&r.e, "logicd: latency: detect DEPOSIT pird ", &bad) == 1);
+    CHECK(latency_lines(&r.e, "logicd: latency: detect WEIGHT_DELTA scaled ", &bad) == 1);
+    CHECK(latency_lines(&r.e, "logd: latency: store DEPOSIT ", &bad) == 1);
+    CHECK(latency_lines(&r.e, "logd: latency: store WEIGHT_DELTA ", &bad) == 1);
+    CHECK(latency_lines(&r.e, "logd: latency: store SENSOR_OK ", &bad) == 2);
+    CHECK(latency_lines(&r.e, "logd: latency: durable PAID ", &bad) == 1);
+    CHECK(bad == 0);
+    CHECK(latency_lines(&r.e, "samples not timed", &unused) == 0);
+
+    sensor_close(&pird);
+    sensor_close(&scaled);
+    proc_term(&r.logicd, 0);
+    proc_term(&r.logd, 0);
+    CHECK(sanitizer_reports(&r.e) == 0);
+    if (failures == r.before) {
+        tmpdir_remove(r.e.dir);
+        puts("  ok: latency lines: detect (logicd), store and durable (logd), all >= 0 ms");
+    } else {
+        printf("  FAILED: latency lines (kept %s)\n", r.e.dir);
+    }
+}
+
 /* Connected is not the same as healthy: until a sensor says so, its takes are UNKNOWN. */
 static void scenario_silent_sensor(void)
 {
@@ -587,6 +679,7 @@ int main(int argc, char **argv)
     scenario_usage();
     scenario_full_flow();
     scenario_heartbeat_counts();
+    scenario_latency_lines();
     scenario_silent_sensor();
     scenario_logd_killed();
     scenario_logicd_killed();
