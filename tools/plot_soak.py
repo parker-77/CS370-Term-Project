@@ -31,31 +31,34 @@ LM, RM = 84, 24  # plot margins inside a panel
 PANEL_H = 150
 LEAK_PAD_KB = 64  # the leak threshold: RSS panels never zoom in closer than this
 
-STYLE = """
-<style>
-  svg { --surface:#fcfcfb; --text:#0b0b0b; --text2:#52514e; --muted:#8a8984;
-        --grid:#e4e3df; --band:#efeeea; --s1:#2a78d6; --s2:#eb6834;
-        --s3:#1baf7a; --s4:#eda100; }
-  @media (prefers-color-scheme: dark) {
-    svg { --surface:#1a1a19; --text:#f0efec; --text2:#c3c2b7; --muted:#8a8984;
-          --grid:#33332f; --band:#262624; --s1:#3987e5; --s2:#d95926;
-          --s3:#199e70; --s4:#c98500; }
-  }
-  .bg { fill: var(--surface); }
-  text { font: 12px system-ui, -apple-system, sans-serif; fill: var(--text2); }
-  .title { font-size: 14px; font-weight: 600; fill: var(--text); }
-  .grid { stroke: var(--grid); stroke-width: 1; }
-  .axis { stroke: var(--muted); stroke-width: 1; }
-  .band { fill: var(--band); }
-  .kill { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
-  .s1 { stroke: var(--s1); fill: none; stroke-width: 2; stroke-linejoin: round; }
-  .s2 { stroke: var(--s2); fill: none; stroke-width: 2; stroke-linejoin: round; }
-  .d2 { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
-  .s3 { stroke: var(--s3); fill: none; stroke-width: 2; stroke-linejoin: round; }
-  .s4 { stroke: var(--s4); fill: none; stroke-width: 2; stroke-linejoin: round; }
-  .k1 { fill: var(--s1); } .k2 { fill: var(--s2); } .k3 { fill: var(--s3); } .k4 { fill: var(--s4); }
-  .bar { fill: var(--s1); }
-</style>"""
+# Reference palette (dataviz skill), light and dark. Every rule carries literal
+# colors: viewers built on librsvg (most Linux image viewers) do not support
+# CSS custom properties, and var() there leaves everything black.
+LIGHT = dict(surface="#fcfcfb", text="#0b0b0b", text2="#52514e", muted="#8a8984", grid="#e4e3df",
+             band="#efeeea", s1="#2a78d6", s2="#eb6834", s3="#1baf7a", s4="#eda100")
+DARK = dict(surface="#1a1a19", text="#f0efec", text2="#c3c2b7", muted="#8a8984", grid="#33332f",
+            band="#262624", s1="#3987e5", s2="#d95926", s3="#199e70", s4="#c98500")
+
+
+def style_rules(c):
+    line = "stroke-width: 2; stroke-linejoin: round"
+    return "\n".join([
+        f"  .bg {{ fill: {c['surface']}; }}",
+        f"  text {{ font: 12px system-ui, -apple-system, sans-serif; fill: {c['text2']}; }}",
+        f"  .title {{ font-size: 14px; font-weight: 600; fill: {c['text']}; }}",
+        f"  .grid {{ stroke: {c['grid']}; stroke-width: 1; }}",
+        f"  .axis {{ stroke: {c['muted']}; stroke-width: 1; }}",
+        f"  .band {{ fill: {c['band']}; }}",
+        f"  .kill {{ stroke: {c['muted']}; stroke-width: 1.5; stroke-dasharray: 4 3; }}",
+    ] + [f"  .s{k} {{ stroke: {c['s' + str(k)]}; fill: none; {line}; }}" for k in range(1, 5)] + [
+        f"  .d2 {{ fill: {c['s2']}; stroke: {c['surface']}; stroke-width: 2; }}",
+    ] + [f"  .k{k} {{ fill: {c['s' + str(k)]}; }}" for k in range(1, 5)] + [
+        f"  .bar {{ fill: {c['s1']}; }}",
+    ])
+
+
+STYLE = ("\n<style>\n" + style_rules(LIGHT) +
+         "\n  @media (prefers-color-scheme: dark) {\n" + style_rules(DARK) + "\n  }\n</style>")
 
 
 class BadInput(Exception):
