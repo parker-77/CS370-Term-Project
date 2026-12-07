@@ -14,7 +14,11 @@ ExecStart=@BINDIR@/bouquetd --bindir @BINDIR@ --only logd,logicd,scaled,pird
 Restart=always
 RestartSec=2
 WatchdogSec=30
-# > SUP_STOP_TIMEOUT_MS (8 s) + KILL_REAP_MS (5 s); then systemd kills the whole cgroup.
+# Stop sends SIGTERM to bouquetd alone, so it stops its children in reverse start
+# order (sensors, then logicd flushing its decisions, then logd). The default,
+# control-group, signals every child at once and skips that order.
+KillMode=mixed
+# > SUP_STOP_TIMEOUT_MS (8 s) + KILL_REAP_MS (5 s); then systemd SIGKILLs the whole cgroup.
 TimeoutStopSec=20
 
 [Install]

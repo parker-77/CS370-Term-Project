@@ -211,3 +211,26 @@ const char *scale_cal_compute(int32_t empty_counts, int32_t loaded_counts,
 	cal->grams_per_count = (double)reference_g / (double)span;
 	return scale_cal_check(cal);
 }
+
+const char *scale_cal_retare(const struct scale_calibration *old, int32_t empty_counts,
+			     bool force, struct scale_calibration *cal, int32_t *shift_g)
+{
+	const struct scale_config conv = {
+		.tare_counts = old->tare_counts,
+		.grams_per_count = old->grams_per_count,
+	};
+	const char *why = scale_cal_check(old);
+	int32_t shift;
+
+	*shift_g = 0;
+	if (why)
+		return why;
+	shift = scale_counts_to_grams(&conv, empty_counts);
+	*shift_g = shift;
+	if (!force && (shift >= old->bouquet_g / 2 || shift <= -(old->bouquet_g / 2)))
+		return "the shelf is too far from its old zero to be empty: "
+		       "clear it and tare again, or recalibrate";
+	*cal = *old;
+	cal->tare_counts = empty_counts;
+	return scale_cal_check(cal);
+}

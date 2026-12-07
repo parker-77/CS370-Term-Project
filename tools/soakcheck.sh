@@ -20,20 +20,17 @@ set -u
 
 B=${1:?usage: soakcheck.sh BUILD_DIR}
 SOAK_SECS=${SOAK_SECS:-3600}
+SOAK_NAME=soakcheck
 SAMPLE_SECS=60
 READY_SECS=60 # hard constraint: heartbeat within 60 s of start
 ROOT=$(cd "$B/.." && pwd)
-SRC_PIRD=0   # SM_SRC_PIRD, src/ipc/msg.h
-SRC_SCALED=1 # SM_SRC_SCALED
+
+# shellcheck source=tools/soaklib.sh
+. "$ROOT/tools/soaklib.sh"
 
 die() {
     echo "soakcheck: $*" >&2
     exit 2
-}
-
-# Values the daemons were built with; pins and paths live only in config/.
-conf_str() {
-    sed -n "s/^#define $1 \"\(.*\)\".*/\1/p" "$ROOT/config/$2"
 }
 
 # ---- preflight -------------------------------------------------------------
@@ -81,14 +78,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'echo "soakcheck: interrupted" >&2; exit 2' INT TERM
 
-# The daemons don't timestamp their lines; stamp each with the wall clock.
-stamp() {
-    local line
-    while IFS= read -r line; do
-        printf '%(%F %T)T %s\n' -1 "$line"
-    done
-}
-
 # ---- run -------------------------------------------------------------------
 
 mkfifo "$RUN/log.fifo" || die "mkfifo failed"
@@ -100,44 +89,8 @@ BQ=$!
 START=$EPOCHSECONDS
 echo "soakcheck: bouquetd pid $BQ, ${SOAK_SECS} s, evidence in $OUT"
 
-child_pid() {
-    pgrep -P "$BQ" -x "$1" | head -n1
-}
-
-printf 'epoch\tname\tpid\trss_kb\tfds\twrite_bytes\tzombies\n' >"$SAMPLES"
-printf 'wall\tepoch\tname\tpid\tlog_line\n' >"$FAULTS"
-
-sample() {
-    local now=$EPOCHSECONDS zombies name pid rss fds wb
-    zombies=$(ps --ppid "$BQ" -o stat= 2>/dev/null | grep -c '^Z')
-    for name in bouquetd logd logicd scaled pird; do
-        if [ "$name" = bouquetd ]; then pid=$BQ; else pid=$(child_pid "$name"); fi
-        rss=- fds=- wb=-
-        if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
-            rss=$(awk '/^VmRSS:/ { print $2 }' "/proc/$pid/status" 2>/dev/null)
-            fds=$(ls "/proc/$pid/fd" 2>/dev/null | wc -l)
-            wb=$(awk '/^write_bytes:/ { print $2 }' "/proc/$pid/io" 2>/dev/null)
-        fi
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$name" "${pid:--}" "${rss:--}" \
-            "$fds" "${wb:--}" "$zombies" >>"$SAMPLES"
-    done
-}
-
+sample_header
 declare -A KILL_PID KILL_LINE
-inject() {
-    local name=$1 pid line
-    pid=$(child_pid "$name")
-    if [ -z "$pid" ]; then
-        echo "soakcheck: $name is not running at its fault time" >&2
-        return
-    fi
-    line=$(wc -l <"$LOG")
-    kill -9 "$pid"
-    KILL_PID[$name]=$pid
-    KILL_LINE[$name]=$line
-    printf '%(%F %T)T\t%s\t%s\t%s\t%s\n' -1 "$EPOCHSECONDS" "$name" "$pid" "$line" >>"$FAULTS"
-    echo "soakcheck: kill -9 $name pid $pid"
-}
 
 # Wait for READY (logd and logicd heartbeating).
 READY_AFTER=-1
@@ -192,26 +145,7 @@ STAMP=""
 
 FAILS=0
 : >"$SUM"
-pass() { printf 'PASS  %s\n' "$*" | tee -a "$SUM"; }
-fail() {
-    printf 'FAIL  %s\n' "$*" | tee -a "$SUM"
-    FAILS=$((FAILS + 1))
-}
-evidence() { [ -n "$1" ] && printf '%s\n' "$1" | sed 's/^/        /' >>"$SUM"; }
 
-# Prints "NR: line" for lines after line START that match each ERE in turn.
-# Fails unless every pattern matched, in order.
-in_order() {
-    local start=$1
-    shift
-    local IFS=$'\034'
-    PATS="$*" awk -v start="$start" '
-        BEGIN { n = split(ENVIRON["PATS"], p, "\034"); i = 1 }
-        NR > start && i <= n && $0 ~ p[i] { print NR ": " $0; i++ }
-        END { exit i <= n }' "$LOG"
-}
-
-# 1. Ready within 60 s.
 if ((READY_AFTER >= 0)); then
     pass "ready ${READY_AFTER} s after start (limit ${READY_SECS} s)"
     evidence "$(in_order 0 'supervisor: ready$')"
@@ -225,114 +159,23 @@ else
     pass "bouquetd ran the full ${SOAK_SECS} s"
 fi
 
-# 2-5. Each injected fault: detected, restarted, back up, sensor recovered.
-check_fault() {
-    local name=$1 src=$2 old=${KILL_PID[$1]:-} line=${KILL_LINE[$1]:-} out new
-    if [ -z "$old" ]; then
-        fail "$name: fault not injected (not running at its fault time)"
-        return
-    fi
-    if out=$(in_order "$line" \
-        "supervisor: $name pid $old killed by signal 9" \
-        "supervisor: $name: restart [0-9]+/" \
-        "supervisor: $name pid [0-9]+ started"); then
-        new=$(printf '%s\n' "$out" | tail -n1 | sed -E 's/.* pid ([0-9]+) started.*/\1/')
-        local up
-        if [ "$new" != "$old" ] && up=$(in_order "$line" "supervisor: $name pid $new up$"); then
-            pass "$name pid $old killed -> restarted as pid $new and up"
-            evidence "$out"$'\n'"$up"
-        else
-            fail "$name restarted as pid $new but never reported up"
-            evidence "$out"
-        fi
-    else
-        fail "$name pid $old: supervisor restart sequence incomplete"
-        evidence "$out"
-    fi
+check_faults
+check_no_loss
 
-    if out=$(in_order "$line" "logicd: sensor $src faulted [(]reason 1[)]" "logicd: sensor $src healthy$"); then
-        pass "logicd marked $name (sensor $src) faulted while down, healthy after"
-    else
-        fail "logicd did not log sensor $src faulted -> healthy after the $name kill"
-    fi
-    evidence "$out"
-}
-
-check_fault scaled "$SRC_SCALED"
-if out=$(in_order "${KILL_LINE[scaled]:-0}" \
-    'scaled: INFO saved baseline -?[0-9]+ g' \
-    'scaled: (INFO no change|WARN [-+][0-9]+ g changed) while scaled was down' \
-    'scaled: INFO sensor checked, sending SENSOR_OK'); then
-    pass "scaled picked up from its saved baseline after the restart"
-else
-    fail "scaled did not restore its saved baseline and report SENSOR_OK after the restart"
-fi
-evidence "$out"
-
-check_fault pird "$SRC_PIRD"
-if out=$(in_order "${KILL_LINE[pird]:-0}" 'pird: INFO sensor checked, sending SENSOR_OK'); then
-    pass "pird sent SENSOR_OK again after the restart"
-else
-    fail "pird did not report SENSOR_OK after the restart"
-fi
-evidence "$out"
-
-# 6. Nothing lost on the way to the log; nobody stormed into OFFLINE.
-bad=$(grep -E 'logicd: sensor [0-9]+: seq .* lost|logd: (log write failed|sync on close failed|flush failed)|-> OFFLINE' "$LOG")
-if [ -z "$bad" ]; then
-    pass "no lost sensor messages, logd write/sync errors or OFFLINE children"
-else
-    fail "lost messages, logd errors or OFFLINE children"
-    evidence "$bad"
-fi
-
-# 7. Clean shutdown, in reverse start order, and a log on disk.
 if ((died)); then
     fail "no clean shutdown: bouquetd was already gone"
 else
     if ((BQ_RC == 0)); then pass "bouquetd exited 0 on SIGTERM"; else fail "bouquetd exited $BQ_RC on SIGTERM"; fi
-    if out=$(in_order "$STOP_LINE" \
-        'supervisor: pird pid [0-9]+ stopped [(]exited with code 0[)]' \
-        'supervisor: scaled pid [0-9]+ stopped [(]exited with code 0[)]' \
-        'supervisor: logicd pid [0-9]+ stopped [(]exited with code 0[)]' \
-        'supervisor: logd pid [0-9]+ stopped [(]exited with code 0[)]'); then
-        pass "children stopped in reverse start order, each with exit 0"
-    else
-        fail "children did not all stop cleanly in reverse start order"
-    fi
-    evidence "$out"
+    check_stop_order "$STOP_LINE"
 fi
 segs=$(find "$OUT/data" -name 'seg-*.log' -size +0 | wc -l)
 if ((segs > 0)); then pass "logd wrote $segs non-empty segment(s) to data/"; else fail "no logd segments in data/"; fi
 
-# 8. Stability: no zombies; fd counts flat per daemon (RSS reported only).
-zmax=$(awk -F'\t' 'NR > 1 && $7 > m { m = $7 } END { print m + 0 }' "$SAMPLES")
-if ((zmax == 0)); then pass "no zombie children in any sample"; else fail "up to $zmax zombie children seen"; fi
-
-table=$(awk -F'\t' '
-    NR > 1 && $5 != "-" && $5 != "" {
-        if (!($2 in f)) { f[$2] = $5; r0[$2] = $4; w0[$2] = $6; order[++n] = $2 }
-        l[$2] = $5; r1[$2] = $4; w1[$2] = $6
-    }
-    END {
-        printf "%-9s %9s %9s %11s %11s %12s\n", "process", "fds@start", "fds@end", "rss_kb@start", "rss_kb@end", "bytes_written"
-        for (i = 1; i <= n; i++) {
-            k = order[i]
-            wb = (w0[k] != "-" && w1[k] != "-") ? w1[k] - w0[k] : "-"
-            printf "%-9s %9s %9s %11s %11s %12s\n", k, f[k], l[k], r0[k], r1[k], wb
-            if (f[k] != l[k]) grew = grew " " k
-        }
-        if (grew != "") { print "FDS_CHANGED" grew; exit 1 }
-    }' "$SAMPLES")
-if [ $? -eq 0 ]; then
-    pass "fd count flat for every process"
-else
-    fail "fd count changed:${table##*FDS_CHANGED}"
-fi
+check_stability
 
 {
     echo
-    printf '%s\n' "$table" | grep -v '^FDS_CHANGED'
+    printf '%s\n' "$TABLE"
     echo
     echo "faults injected:"
     sed 's/^/  /' "$FAULTS"
