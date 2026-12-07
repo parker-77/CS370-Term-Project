@@ -204,6 +204,12 @@ sudo bouquetctl start
 | The status page doesn't load from another computer | Both machines must be on the same local network. The page refuses anything outside private address ranges. |
 | `bouquetctl` says it can't read the event log | Use `sudo`, or add yourself to the `bouquet` group (step 9). |
 
+## Evaluation
+
+<!-- Parker: how to reproduce the measurements in EVALUATION.md goes here. -->
+
+The full results are in [EVALUATION.md](EVALUATION.md).
+
 ## Developing without a Pi
 
 The daemons build and run on any Linux machine or in WSL. `make run` starts the whole box in the foreground without systemd (the sensor daemons report faults because there's no hardware). On macOS, or on a machine without the libraries, `make docker-image` followed by `make docker-check` runs every test in a container. All the commands are in [COMMANDS.md](COMMANDS.md).
