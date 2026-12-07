@@ -6,7 +6,7 @@
 # Runs bouquetd with logd, logicd, scaled and pird for SOAK_SECS, kill -9s
 # scaled at 1/3 and pird at 2/3, samples RSS and fd counts every 60 s, stops
 # bouquetd with SIGTERM, then checks the log for detection, restart and recovery
-# (Design.md rows 9 and 1, evaluation #9). Evidence goes to BUILD_DIR/soak/<time>/:
+# (DESIGN.md rows 9 and 1, evaluation #9). Evidence goes to BUILD_DIR/soak/<time>/:
 #
 #   bouquetd.log  every daemon's stderr, wall-clock stamped
 #   faults.txt    what was killed, when, and the log line count at that moment

@@ -1,8 +1,13 @@
 # Design -- The Krusty Krab (Parker Ellmann, Jordan Gama)
 
-Last updated: Oct 22, 2026
+Last updated: Dec 6, 2026 (first version Oct 22, 2026, M2). What changed since M2 is listed in the [Changelog](#changelog-since-m2) at the end.
+
+The bouquet box is a set of small C processes on a Raspberry Pi. Two sensor processes turn GPIO activity into events: `scaled` reports weight leaving the shelf, and `pird` reports something dropping into the cash box. `logicd` pairs each take with a deposit inside a payment window and decides a verdict. `logd` writes every event and verdict to a crash-safe log on the SD card. A supervisor, `bouquetd`, starts all of them and restarts any that crash or hang, and systemd in turn supervises `bouquetd`. The owner reads the results through `bouquetctl` or a read-only page on the local network.
 
 ## Architecture
+
+`alarmd` and the speaker in the diagram are designed but not built yet (see the Changelog). Everything else runs today.
+
 
 USER SPACE   (data rises from the kernel; decisions flow back down)
   ┌─────────────────────────────────────────────────────────────────────────────────────┐
@@ -56,15 +61,30 @@ HARDWARE  │             │         │                  │                  
 
 ## Mechanisms
 
-### Interrupt-driven I/O
+We implement four items from the handout's menu (Section 3.2). Each one comes from a requirement of the stand:
+
+| Menu item | Where it lives | Why the stand needs it |
+|---|---|---|
+| B. Interrupt-driven input | `pird`, `scaled` (`src/drv/gpio_line_v*.c`) | The stand is idle almost all day. Sleeping until an edge arrives keeps CPU near zero and still timestamps a deposit within milliseconds. |
+| E. Multi-process architecture with a supervisor | `bouquetd` (`src/sup/`), IPC in `src/ipc/` | The graders unplug a sensor and `kill -9` processes. One failing sensor must degrade the stand, not stop it. |
+| D. Custom storage layer with a crash-consistency story | `logd` (`src/log/`) | A verdict the owner relies on must survive a power cut at the stand. |
+| C. Real-time scheduling | `scaled` runs under `SCHED_FIFO` with its memory locked | The HX711 powers down if a clock pulse stays high longer than 60 µs, so the read loop can't be preempted mid-pulse. |
+
+### Interrupt-driven I/O (B)
 
 Sensor processes (`pird`, `scaled`) request edge events on their GPIO lines through libgpiod (`/dev/gpiochip0`) and block in `poll()` until an event arrives. The kernel's GPIO driver handles the hardware interrupt, timestamps the edge, and queues it on the line's file descriptor. The process is woken only when an edge occurs. No kernel code is written: the interrupt is a kernel mechanism that our user-space processes consume.
 
 The kernel reports every edge, so debouncing and threshold logic (deciding what counts as a deposit or a take) run in user space. This removes polling loops, and the PIR process uses near-zero CPU between deposits. The HX711's data-ready line still interrupts on every sample (10–80 Hz). For the scale, interrupts replace busy-waiting between samples rather than eliminating work. After each data-ready edge, `scaled` clocks out the 24-bit reading on PD_SCK. Each clock pulse must stay high for less than 60 µs, or the HX711 powers down. This is the most timing-sensitive code in the system.
 
-### Supervisor
+`pird --poll` is a polling build kept only for the comparison experiment (evaluation #4). It is never deployed.
 
-`bouquetd` is a user-space supervisor and the parent of every core process: `pird`, `scaled`, `logicd`, `logd`, and `alarmd`. It detects two kinds of failure:
+### Real-time scheduling (C)
+
+`scaled` switches itself to `SCHED_FIFO` (priority 10) and locks its memory with `mlockall()` at startup. This keeps the scheduler and page faults from stretching an HX711 clock pulse past 60 µs. `scaled` measures every pulse. A reading with a pulse that ran long is thrown away, not used, so a timing slip costs one sample, never a wrong weight. If the real-time switch fails (for example, when run without root), `scaled` logs a warning and keeps running with this safety net.
+
+### Supervisor (E)
+
+`bouquetd` is a user-space supervisor and the parent of every core process: `pird`, `scaled`, `logicd` and `logd` (and `alarmd`, once it is built). It detects two kinds of failure:
 
 - exits and crashes, reported through `SIGCHLD` and reaped with `waitpid()`
 - hangs, detected when a child misses heartbeats on its pipe
@@ -79,7 +99,7 @@ Supervision is layered, so no single process has to be immune to failure:
 
 The LAN status page runs as a separate systemd service outside the supervisor, so it can still report when the core is down. `bouquetd` writes its own events to journald rather than through `logd`, so it never depends on a process it supervises.
 
-### Storage Layer
+### Storage Layer (D)
 
 `logd` records sensor events, timestamps, and decisions as fixed-size records. Each record is protected by a CRC32 checksum and a sequence number. Decisions are durable before they are acknowledged:
 
@@ -103,43 +123,44 @@ The log is a set of fixed-size segment files. When the size limit is reached, th
 | `scaled` | Process (sensor) | HX711 readings → tare, filter, debounce → `WEIGHT_DELTA` |
 | `logicd` | Process (logic) | Matches takes to deposits within the payment window → PAID / UNPAID / UNKNOWN / DONATION |
 | `logd` | Process (storage) | Append-only CRC-protected event log, recovery scan at startup |
-| `alarmd` | Process (actuator) | Drives the speaker on UNPAID; auto-off after N s, then cooldown |
-| LAN status page | Separate service | Read-only view of logs and state; reports when the core is down |
+| `alarmd` | Process (actuator), **not built yet** | Drives the speaker on UNPAID; auto-off after N s, then cooldown |
+| `bouquetctl` | Command-line tool | Read-only `status`, `events` and `health`; `start`/`stop`/`restart` ask systemd |
+| `bouquet_web` (LAN status page) | Separate service, `bouquet-ui.service` | Read-only view of logs and state; reports when the core is down; the product's only network code |
 | PIR sensor | Hardware | Mounted inside the deposit box; detects deposits |
 | Load cell + HX711 | Hardware | Under the produce; measures bouquets removed |
-| Transistor/amp + speaker | Hardware | Audible alarm |
+| Transistor/amp + speaker | Hardware, **not wired yet** | Audible alarm |
 
 Sensor processes send fixed-size event messages to `logicd` over a Unix domain socket (`SOCK_SEQPACKET`). Each child has its own heartbeat pipe to `bouquetd`.
 
 ## Failure modes
  
-The booth has 21 failure modes across 12 components; 9 are High risk. Rows 1, 5 and 9 are the faults graders inject during the soak and at the demo: an unplugged sensor and a kill -9.
+The booth has 21 failure modes across 12 components; 9 are High risk. Rows 1, 5 and 9 are the faults graders inject during the soak and at the demo: an unplugged sensor and a kill -9. The log lines are representative examples of what each daemon writes, not exact text.
  
 | # | Component | How it fails (cause) | How it's detected | What the system does | What the log will show | Risk |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Scale | Unplugged or dead (wire pulled, water in the enclosure, HX711 fails) | No data-ready signal for 500 ms, 3 times in a row | Mark scale OFFLINE; pause theft alerts (takes can't be seen); keep logging deposits; retry every 5 s; on return, log the weight change during the outage | `03:12:44 WARN scale: no data 1.5 s -> OFFLINE, theft alerts paused`, then `03:22:51 INFO scale: online, -412 g changed while offline` | High |
 | 2 | Scale | False "produce taken" (wind, rain, an animal, someone leaning on the shelf) | Weight drops, then returns to baseline within 3 s | Ignore drops that don't hold steady 2–3 s or are smaller than one item | `10:04:12 INFO scale: transient -180 g for 0.8 s, ignored` | Medium |
 | 3 | Scale | Reading drifts over the day (temperature, load-cell creep) | Idle weight changes with no events | Re-zero during idle periods; save the baseline to a file | `06:00:00 INFO scale: idle drift +14 g over 2 h, re-zeroed` | Medium |
-| 4 | Scale | Produce swapped for something of equal weight | Weight drops, then rises back, with no deposit | Flag remove-then-add as suspicious; document as a known limit | `14:20:03 WARN hub: remove-then-add (-450 g, +440 g), no deposit, flagged` | Medium |
-| 5 | IR beam | Unplugged, or beam stays blocked (bill stuck, dirt, water on the lens) | Beam reads broken for over 2 s (depending on wiring, an unplugged receiver reads the same way) | Mark beam FAULT; stop counting it as payment; pause theft alerts so no customer is flagged; show the fault on the LAN page | `03:12:44 WARN beam: broken 2.0 s -> FAULT, deposits unverified`, then `03:22:47 INFO beam: clear, back to OK` | High |
-| 6 | IR beam | Fake deposit (leaves, paper, a receipt) | The beam can't tell; owner's cash count doesn't match the deposit log | Daily deposit log the owner reconciles; narrow slot; documented limit | `14:02:11 INFO beam: deposit #37 (break 85 ms)` | High |
-| 7 | GPIO interrupts | One deposit fires many interrupts (bounce, electrical noise) | Several edges within a few ms | Debounce: ignore edges within \~50 ms of the last one | `14:02:11 DEBUG beam: 4 edges in 12 ms -> 1 deposit` | Medium |
-| 8 | GPIO interrupts | Event lost (handler busy when the next edge arrives) | Edge counter and processed-event counter disagree | Handler only timestamps and queues; processing happens elsewhere | `15:00:00 WARN beam: edges=120 processed=119, 1 lost` | Medium |
-| 9 | Sensor process | Killed (kill -9) or crashes | Supervisor gets SIGCHLD; waitpid() reports signal 9 or the exit code | Restart with backoff; hub marks that sensor stale until its first new reading | `03:12:44 WARN supervisor: scale_reader pid 812 killed by signal 9, restart 1/5`, then `03:12:45 INFO supervisor: scale_reader pid 845 up` | High |
-| 10 | Sensor process | Hangs (alive but silent) | No heartbeat message for 10 s | Supervisor kills and restarts it | `09:40:10 WARN supervisor: beam_reader silent 10 s, SIGKILL + restart` | High |
-| 11 | Sensor process | Restart storm (unplugged hardware crashes it on every start) | More than 5 restarts in 10 min | Stop restarting; mark the sensor OFFLINE; retry every 60 s | `03:14:02 ERROR supervisor: scale_reader 5 restarts in 10 min -> OFFLINE, retry 60 s` | Medium |
-| 12 | Supervisor | Supervisor itself dies or hangs | systemd sees the exit or a missed watchdog ping | Run under systemd with Restart=always and WatchdogSec | journal: `supervisor.service: Main process exited, status=11/SEGV`, then `08:01:03 INFO startup: supervisor up` | Medium |
-| 13 | IPC (readers to hub) | Messages lost or out of order (full queue, restart mid-message) | Sequence numbers skip or go backward | Drop stale messages; log the gap | `11:30:12 WARN hub: scale seq 4410 -> 4413, 2 lost` | Low |
-| 14 | Matching logic | Honest customer flagged (window too short, paid before taking, two customers at once, bill missed by the beam) | A deposit arrives after the warning fired | Match deposits before or after a take; compare total grams to total deposits; staged response (chime, then alarm); cancel when the deposit arrives | `10:01:52 INFO hub: take at 10:01:05 matched after 47 s, warning cancelled` | High |
-| 15 | Matching logic | Thief gets away (window too long) | Take still unmatched when the window closes; owner's stock count | Window tuned with timed test runs; alarm when it closes | `10:02:35 ALERT hub: take -450 g unmatched after 90 s -> alarm` | High |
+| 4 | Scale | Produce swapped for something of equal weight | Weight drops, then rises back, with no deposit | Flag remove-then-add as suspicious; document as a known limit | `14:20:03 WARN logicd: remove-then-add (-450 g, +440 g), no deposit, flagged` | Medium |
+| 5 | PIR | Unplugged, or output stuck active (wiring fault, GPIO10 ground not set, water in the box) | Line active for over 30 s, far longer than any real deposit | `pird` reports `SENSOR_FAULT` and exits; deposits stop counting; takes in that window end UNKNOWN, never UNPAID; the fault shows in `bouquetctl status` and on the LAN page | `03:12:44 WARN pird: PIR active 30 s -> SENSOR_FAULT`, then `03:22:47 INFO pird: line idle, SENSOR_OK` | High |
+| 6 | PIR | Fake deposit (leaves, paper, a receipt) | The PIR can't tell; owner's cash count doesn't match the deposit log | Deposit log the owner reconciles; narrow slot; documented limit | `14:02:11 INFO pird: deposit #37` | High |
+| 7 | GPIO interrupts | One deposit fires many interrupts (bounce, electrical noise) | Several edges within a few ms | Debounce: ignore edges within 50 ms of the last one | `14:02:11 DEBUG pird: 4 edges in 12 ms -> 1 deposit` | Medium |
+| 8 | GPIO interrupts | Event lost (the kernel's edge queue overflows) | The kernel's per-line event sequence numbers jump | Handler only timestamps and queues; processing happens elsewhere; the drop is logged | `15:00:00 WARN pird: kernel dropped PIR edges (1 so far)` | Medium |
+| 9 | Sensor process | Killed (kill -9) or crashes | Supervisor gets SIGCHLD; waitpid() reports signal 9 or the exit code | Restart with backoff; `logicd` treats that sensor as faulted until it sends `SENSOR_OK` again | `03:12:44 WARN bouquetd: scaled pid 812 killed by signal 9, restart 1/5`, then `03:12:45 INFO bouquetd: scaled pid 845 up` | High |
+| 10 | Sensor process | Hangs (alive but silent) | No heartbeat on its pipe for 10 s | Supervisor kills and restarts it | `09:40:10 WARN bouquetd: pird silent 10 s, SIGKILL + restart` | High |
+| 11 | Sensor process | Restart storm (unplugged hardware crashes it on every start) | More than 5 restarts in 10 min | Stop restarting; mark the sensor OFFLINE; retry every 60 s | `03:14:02 ERROR bouquetd: scaled 5 restarts in 10 min -> OFFLINE, retry 60 s` | Medium |
+| 12 | Supervisor | Supervisor itself dies or hangs | systemd sees the exit or a missed watchdog ping | Run under systemd with Restart=always and WatchdogSec | journal: `bouquetd.service: Main process exited, status=11/SEGV`, then `08:01:03 INFO bouquetd: up` | Medium |
+| 13 | IPC (sensors to `logicd`) | Messages lost or out of order (full queue, restart mid-message) | Sequence numbers skip or go backward | Drop stale messages; log the gap | `11:30:12 WARN logicd: scale seq 4410 -> 4413, 2 lost` | Low |
+| 14 | Matching logic | Honest customer flagged (window too short, paid before taking, two customers at once, deposit missed by the PIR) | A deposit arrives after the take | Match deposits up to 30 s before or 90 s after a take; one deposit settles one take; a faulted sensor makes the verdict UNKNOWN | `10:01:52 INFO logicd: PAID, take at 10:01:05 matched after 47 s` | High |
+| 15 | Matching logic | Thief gets away (window too long) | Take still unmatched when the window closes; owner's stock count | Window tuned with timed test runs; UNPAID recorded when it closes (the alarm comes with `alarmd`) | `10:02:35 ALERT logicd: UNPAID, take -450 g unmatched after 90 s` | High |
 | 16 | System clock | Wall time jumps (no battery-backed clock; network time sync after boot) | Jump of over 60 s between log lines | Time windows use CLOCK\_MONOTONIC; wall clock only stamps logs | `08:01:20 WARN clock: wall time jumped +3h12m, windows unaffected` | Medium |
-| 17 | Logger (SD card) | Logs fill the card | Free space reported in the hourly heartbeat | Rotate and compress; cap sized so 48 h of logs fit | `12:00:00 WARN logger: disk 90% full, rotated hub.log` | Medium |
+| 17 | Logger (SD card) | Logs fill the card | Free space reported in the hourly heartbeat | Fixed-size segment files; at the size cap the oldest segment is deleted; fault records are rate-limited | `12:00:00 INFO logd: log at cap, removed oldest segment` | Medium |
 | 18 | Logger (SD card) | Power cut mid-write corrupts the last log line or the baseline file | On boot, no clean-shutdown line at the end; partial last line | Append-only log with fsync per batch; write the baseline to a temp file, then rename(); skip the partial line on boot | `08:01:03 WARN startup: no clean shutdown last run, skipped 1 partial line` | High |
-| 19 | All processes | Memory leak (RSS grows over hours) | RSS climbs in the hourly heartbeat | Restart a process above its RSS cap; find the leak with ASan/valgrind before the soak | `13:00:00 INFO heartbeat: scale_reader alive rss=2.1MB takes=31 deposits=30` | Medium |
+| 19 | All processes | Memory leak (RSS grows over hours) | RSS climbs in the hourly heartbeat | Restart a process above its RSS cap; find the leak with ASan/valgrind before the soak | `13:00:00 INFO heartbeat: scaled alive rss=2.1MB takes=31 deposits=30` | Medium |
 | 20 | Power | Outage or unplugged cable | On boot, gap since the last heartbeat (exact only with an RTC battery or network time) | Autostart on boot; reload the saved baseline; log the downtime | `08:01:03 INFO startup: booted, last heartbeat 07:00:00` | High |
 | 21 | Alert output (chime and LAN page) | Chime fails or LAN page unreachable | Self-test at startup; LAN page requests counted in the heartbeat | Every alert is also logged; the local chime needs no network | `08:01:04 ERROR alert: chime GPIO write failed` | Low |
  
-Open question: the memo doesn't define the response yet. Rows 14, 15 and 21 assume a local chime, then an alarm, plus the LAN page. Texting the owner would break the handout's rule that the product's only network activity is its own LAN interface (Section 10.3).
+**Response to a theft:** today an UNPAID verdict is written to the log and shown by `bouquetctl` and the LAN page. The local alarm (`alarmd` and a speaker, rows 15 and 21) is the next piece to build. Texting the owner stays ruled out, because the product's only network activity is its own LAN interface (Section 10.3).
  
 ### What to handle first
  
@@ -150,11 +171,11 @@ Build the 9 High-risk rows in this order. The first group is what graders test d
 3. **#14 and #15 Window calibration.** This is the memo's biggest stated risk. Time a few people paying with a stopwatch, and accept deposits before or after the take.
 4. **#18 Power cut mid-write.** Brownouts corrupt SD cards (Section 17), and the soak runs on this exact hardware.
 5. **#20 Power outage.** Outdoor power is unreliable; the booth must come back on its own.
-6. **#6 Fake deposits.** An IR beam can't tell cash from leaves. Document it here and again in the evaluation report's limitations section.
+6. **#6 Fake deposits.** The PIR can't tell cash from leaves. Document it here and again in the evaluation report's limitations section.
 
 ## Storage & Data
 
-The SD card is divided into three partitions:
+All of the box's data lives in `/var/lib/bouquet`. The README's setup makes it a plain folder on the root file system, which is what we run today. The layout below adds a separate data partition as hardening, so a full or damaged data area can't take the OS down with it:
 
 | Partition | File system | Contents |
 |---|---|---|
@@ -169,10 +190,12 @@ ext4's journal keeps the file system structure consistent after power loss. It d
 | File | Contents | Written |
 |---|---|---|
 | Event log segments | 32-byte records: magic, version, type, sequence number, timestamps, value, CRC32 | Per event; decisions synced immediately, other events in batches |
-| `state.bin` (+ `.prev`) | Inventory count, open payment windows, last acknowledged sequence number | Per decision, via write-temp + sync + rename |
-| `calibration.bin` | Tare offset, grams-per-count, unit bouquet weight | Only during calibration |
-| `bouquet.conf` | Thresholds, payment window lengths, debounce, alarm duration | Owner edits; validated at startup |
-| Daily summaries | Per-day totals for the status page | Once per day |
+| `boot.state` | Boot counter and the kernel's boot ID | Once per boot |
+| `calibration.bin` | Tare offset, grams-per-count, unit bouquet weight, CRC | Only during calibration (`scaled --calibrate`) |
+| `scale_baseline.bin` | Last steady shelf weight, tied to the calibration it was measured with | When the shelf settles, via write-temp + sync + rename |
+| `state.bin` (+ `.prev`), **planned** | Inventory count, open payment windows, last acknowledged sequence number | Per decision, via write-temp + sync + rename |
+| `bouquet.conf`, **planned** | Thresholds, payment window lengths, debounce, alarm duration | Owner edits; validated at startup. Until then these are compile-time settings in `config/` |
+| Daily summaries, **planned** | Per-day totals for the status page | Once per day |
 
 **Expected volume:** at 10–30 customers per day, including sensor false positives, about 350–550 records per day (12–18 KB). That is roughly 160–340 sync calls and 5–11 MB of physical writes per day including the OS, far below SD card endurance limits. A 64 MB log limit holds years of normal operation. Fault records are rate-limited so a failing sensor cannot fill the partition.
 
@@ -184,13 +207,14 @@ ext4's journal keeps the file system structure consistent after power loss. It d
 |---|---|---|---|---|
 |1| **Deposit detection (PIR go/no-go)** | Decides the payment sensor | 50 bills and 50 coins, dropped and slid in; false triggers logged in a closed box during day, night, and sun | ≥ 95% detected and < 1 false trigger/day, otherwise switch to IR break-beam |
 |2| **Verdict accuracy (confusion matrix)** | Directly tests the main risk: making the system hard to game | Scripted honest, theft, pay-first, multi-item, and put-back scenarios | 0 false UNPAID in honest runs; ≥ 90% of thefts detected |
-|3| **End-to-end latency (UNPAID → speaker)** | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall | p99 < 100 ms; a disk stall adds no delay |
-|4| **Interrupt-driven vs. polling (idle CPU, wakeups)** | Evidence for mechanism 1 (interrupt-driven I/O) | Idle CPU and wakeups/s for `pird` vs. a polling build | Near 0% idle CPU; ≥ 10× fewer wakeups than polling |
-|5| **Child crash/hang recovery** | Evidence for mechanism 2 (the supervisor) | `kill -9` and `SIGSTOP` each child 100 times | Healthy again < 5 s; hang detected < 15 s; 0 decisions lost; fd count flat; 0 zombies |
+|3| **End-to-end latency (UNPAID → speaker)**, once `alarmd` is built | The alarm must sound while a thief is still at the box | Decision timestamp vs. oscilloscope on the speaker pin, idle and under CPU/I/O load, with an artificial disk stall | p99 < 100 ms; a disk stall adds no delay |
+|4| **Interrupt-driven vs. polling (idle CPU, wakeups)** | Evidence for mechanism B | Idle CPU and wakeups/s for `pird` vs. `pird --poll` | Near 0% idle CPU; ≥ 10× fewer wakeups than polling |
+|5| **Child crash/hang recovery** | Evidence for mechanism E (the supervisor) | `kill -9` and `SIGSTOP` each child 100 times | Healthy again < 5 s; hang detected < 15 s; 0 decisions lost; fd count flat; 0 zombies |
 |6| **Sensor faults** | Confirms faults are never treated as theft | Unplug the HX711, hold the PIR line high, toggle an input rapidly | `SENSOR_FAULT` within 2 s; never UNPAID or alarm; log growth stays bounded |
 |7| **Startup time** | Hard constraint: heartbeat within 60 s | Boot → `READY=1` over 20 boots | < 60 s |
 |8| **Power loss mid-write** | Durability | Pull power 20 times during activity; damage log files in tests (truncate, bit flips, injected sync errors) | 0 acknowledged decisions lost; damaged records detected and handled correctly |
 |9| **48 h soak (memory/fd stability, write budget)** | Longevity | Sample memory and fd count per process; measure bytes written per day | Memory and fd count flat; ≤ 33 MB/day written; 0 sanitizer errors |
+|10| **HX711 pulse timing: `SCHED_FIFO` vs. default scheduler** | Evidence for mechanism C | `scaled --raw` reports the longest clock pulse per reading; run with and without real-time scheduling, idle and under a CPU/I/O stress load | Under load with `SCHED_FIFO`: no pulse over 60 µs and < 0.1% discarded readings; report the default scheduler's rate beside it |
 
 ## Ownership
 
@@ -204,18 +228,31 @@ Every substitution trades accuracy for budget, and each one narrows what we can 
  
 | Need | Ideal build | What we're using | What the gap costs |
 | --- | --- | --- | --- |
-| Verify payment | Bill validator that authenticates cash and reads the amount, far outside a $50–80 budget (Section 17) | IR break-beam across the deposit slot | Can't tell cash from leaves (row 6) or read the amount; we only know something was deposited |
+| Verify payment | Bill validator that authenticates cash and reads the amount, far outside a $50–80 budget (Section 17) | PIR motion sensor inside the deposit box | Can't tell cash from leaves (row 6) or read the amount; we only know something was deposited. Evaluation #1 decides whether the PIR is reliable enough or we switch to an IR break-beam |
 | Know what was taken | Per-item sensing: a camera with item recognition, or one scale per slot | One load cell with an HX711 under the shelf | We know grams, not items; an equal-weight swap goes unseen (row 4). A camera would also need an approved pretrained model (Section 3.3) |
 | Accurate weight | Weatherproof, temperature-compensated platform scale | Hobby load cell with an HX711 amplifier (bit-banged serial) | Drift and wind noise (rows 2–3), handled by re-zeroing and a steady-hold filter; resolution will be measured, not assumed |
-| Respond to theft | Camera recording plus a text to the owner | Local chime, then alarm, plus the LAN page | Nothing identifies the thief, and the owner sees events only on the LAN page or log. Texts are ruled out by the LAN-only network rule (Section 10.3) |
+| Respond to theft | Camera recording plus a text to the owner | UNPAID verdict in the log, `bouquetctl` and the LAN page; a local alarm is planned | Nothing identifies the thief, and the owner sees events only on the LAN page or log. Texts are ruled out by the LAN-only network rule (Section 10.3) |
 | Stay powered | Weatherproof outlet with a UPS | To decide: wall adapter or battery pack | Any outage stops monitoring (row 20) |
 | Survive weather | Rated outdoor enclosure | Sealed plastic container with drip loops (planned) | Most testing happens sheltered, so weather claims stay limited |
 | Test data | Weeks of real booth traffic with labeled thefts | Staged events we provoke and label (taking without paying, paying late, dropping leaves, swapping weights), plus a replay harness for recorded sensor logs | Accuracy numbers come from staged thefts, not real thieves. Replayed data is labeled as replayed everywhere; the soak and demo run on live sensors (Section 5) |
  
-**Narrowed claim:** the booth detects when weight leaves the shelf with no deposit inside the payment window, sounds a chime and then an alarm, and logs every take and deposit for the owner. False-alarm and miss rates are measured on staged events. It does not verify cash or identify thieves.
+**Narrowed claim:** the booth detects when weight leaves the shelf with no deposit inside the payment window, records it as UNPAID, and logs every take and deposit for the owner. A faulted sensor turns a verdict into UNKNOWN, never UNPAID. False-alarm and miss rates are measured on staged events. It does not verify cash or identify thieves.
  
 ## AI-use plan
  
 We use Claude Code in three ways. **Brainstorming:** in plan mode, before any multi-file change, it lays out design options with tradeoffs (matching deposits before or after a take, supervisor restart backoff, debounce timing), and we choose. **Writing code faster:** it drafts small diffs inside the session owner's own subsystem, following our CLAUDE.md. It edits files only when that partner approves, and nothing merges until build, tests and ASan pass and the other partner has reviewed it. **Testing:** it writes unit tests and labeled fixtures for the matching logic (pay-first, late payment, two customers, remove-then-add), helps build the replay harness, and debugs from real evidence we paste in (dmesg, timing captures, /proc/interrupts).
  
 **What it doesn't do:** the running product never calls a model, and every detection and matching rule is one we can explain line by line at the defense. It never weakens or deletes a test to make the suite pass. The only networking code lives in the LAN interface, a hard constraint in our CLAUDE.md, so a grader can confirm the boundary in a minute. Each of us copies out our raw .jsonl transcripts at every milestone.
+
+## Changelog since M2
+
+What the Oct 22 version got wrong, or what changed once we met the hardware:
+
+- **Payment sensor:** the M2 failure table and substitutions still described an IR break-beam. We built the deposit sensor as a PIR inside the cash box. Rows 5–8 and the substitutions now describe the PIR; evaluation #1 still decides whether to switch.
+- **PIR fault rule:** "beam broken over 2 s" became "PIR active over 30 s". A PIR holds its output for seconds after any motion, so a 2 s limit would have flagged normal deposits as faults.
+- **PIR ground:** the PIR's ground pin sits on GPIO10, which must be driven low at boot (`gpio=10=op,dl` in `config.txt`). M2 didn't know about this. The README covers it.
+- **A third and fourth mechanism:** `scaled` now runs under `SCHED_FIFO` with locked memory (C), because the HX711's 60 µs pulse limit proved tight. Evaluation #10 measures it. The crash-safe log (D) was already designed and is now built.
+- **Names:** the M2 table used placeholder names (`hub`, `scale_reader`, `beam_reader`, `supervisor`). They are now the real daemons: `logicd`, `scaled`, `pird`, `bouquetd`.
+- **Log rotation:** "rotate and compress" became fixed-size segments where the oldest is deleted at the cap, which never rewrites a record in place.
+- **Interface:** the status page and `bouquetctl` are written in C (an earlier draft was Python) and run outside the supervisor as `bouquet-ui.service`.
+- **Not built yet:** `alarmd` and the speaker, `state.bin` (open payment windows are lost if `logicd` restarts), `bouquet.conf` (settings are compile-time in `config/`), and daily summaries.
