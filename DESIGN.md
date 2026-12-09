@@ -72,7 +72,7 @@ We implement four items from the handout's menu (Section 3.2). Each one comes fr
 
 ### Interrupt-driven I/O (B)
 
-Sensor processes (`pird`, `scaled`) request edge events on their GPIO lines through libgpiod (`/dev/gpiochip0`) and block in `poll()` until an event arrives. The kernel's GPIO driver handles the hardware interrupt, timestamps the edge, and queues it on the line's file descriptor. The process is woken only when an edge occurs. No kernel code is written: the interrupt is a kernel mechanism that our user-space processes consume.
+Sensor processes (`pird`, `scaled`) request edge events on their GPIO lines through libgpiod (`/dev/gpiochip0`) and block in `poll()` until an event arrives. The kernel's GPIO driver handles the hardware interrupt, timestamps the edge, and queues it on the line's file descriptor. The process sleeps until an edge occurs or its once-a-second heartbeat to `bouquetd` is due (which also checks that `logicd` is still connected); `scaled` additionally checks DOUT every 200 ms so a missed edge can't stall the scale. No kernel code is written: the interrupt is a kernel mechanism that our user-space processes consume.
 
 The kernel reports every edge, so debouncing and threshold logic (deciding what counts as a deposit or a take) run in user space. This removes polling loops, and the PIR process uses near-zero CPU between deposits. The HX711's data-ready line still interrupts on every sample (10–80 Hz). For the scale, interrupts replace busy-waiting between samples rather than eliminating work. After each data-ready edge, `scaled` clocks out the 24-bit reading on PD_SCK. Each clock pulse must stay high for less than 60 µs, or the HX711 powers down. This is the most timing-sensitive code in the system.
 

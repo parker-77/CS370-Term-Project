@@ -1,4 +1,0 @@
-wall_s	decision	grams	phase	alignment
-1796682105	PAID	205	idle	expected #1, correct
-1796682484	UNPAID	205	idle	expected #2, correct
-1796682506	PAID	205	loaded	expected #3, correct

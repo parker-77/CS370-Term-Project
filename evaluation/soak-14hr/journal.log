@@ -1,0 +1,1076 @@
+2026-12-08T17:02:42.512524-07:00 raspberrypi systemd[1]: Starting bouquetd.service - Bouquet box supervisor (bouquetd)...
+2026-12-08T17:02:42.579728-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 2301 started
+2026-12-08T17:02:42.582377-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 2302 started
+2026-12-08T17:02:42.584576-07:00 raspberrypi bouquetd[2302]: logicd: up: listening on /run/bouquet/logicd.sock, logd at /run/bouquet/logd.sock, window 90000 ms
+2026-12-08T17:02:42.586543-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 2303 started
+2026-12-08T17:02:42.587982-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 2304 started
+2026-12-08T17:02:42.588515-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 2301 up
+2026-12-08T17:02:42.588515-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 2302 up
+2026-12-08T17:02:42.588515-07:00 raspberrypi bouquetd[2300]: INFO supervisor: ready
+2026-12-08T17:02:42.589342-07:00 raspberrypi bouquetd[2300]: INFO supervisor: startup: ready 0.0 s after start, wall 2026-12-08 17:02:42 -0700; logd pid 2301 up, logicd pid 2302 up, scaled pid 2303 starting, pird pid 2304 starting
+2026-12-08T17:02:42.589342-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 0 s, rss 2200 kB
+2026-12-08T17:02:42.589342-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 0 s, last beat 0.0 s ago, rss 1312 kB, restarts 0
+2026-12-08T17:02:42.590121-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 0 s, last beat 0.0 s ago, rss 1360 kB, restarts 0
+2026-12-08T17:02:42.590121-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 2303 starting for 0 s, last beat 0.0 s ago, rss 1424 kB, restarts 0
+2026-12-08T17:02:42.590121-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 starting for 0 s, last beat 0.0 s ago, rss 624 kB, restarts 0
+2026-12-08T17:02:42.590928-07:00 raspberrypi bouquetd[2304]: pird: INFO calibrated: PIR holds 3109-3141 ms, stuck after 30000 ms
+2026-12-08T17:02:42.593141-07:00 raspberrypi bouquetd[2303]: scaled: INFO up: /dev/gpiochip0 DOUT 5, PD_SCK 6
+2026-12-08T17:02:42.593141-07:00 raspberrypi bouquetd[2303]: scaled: WARN saved baseline predates the current calibration, ignoring it
+2026-12-08T17:02:42.594966-07:00 raspberrypi bouquetd[2304]: pird: INFO up: /dev/gpiochip0 line 22, PIR idle
+2026-12-08T17:02:42.594966-07:00 raspberrypi bouquetd[2304]: pird: INFO sensor checked, sending SENSOR_OK
+2026-12-08T17:02:42.594966-07:00 raspberrypi bouquetd[2304]: pird: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-08T17:02:42.594430-07:00 raspberrypi systemd[1]: Started bouquetd.service - Bouquet box supervisor (bouquetd).
+2026-12-08T17:02:42.596239-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1 clock overruns, 0 saturated
+2026-12-08T17:02:42.596551-07:00 raspberrypi bouquetd[2302]: logicd: sensor 0 healthy
+2026-12-08T17:02:42.596796-07:00 raspberrypi bouquetd[2303]: scaled: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-08T17:02:42.597044-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 2303 up
+2026-12-08T17:02:42.597044-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 2304 up
+2026-12-08T17:02:42.623064-07:00 raspberrypi bouquetd[2301]: logd: recovery: 0 records, 0 skipped, 0 bytes truncated, last seq 0
+2026-12-08T17:02:42.624858-07:00 raspberrypi bouquetd[2301]: logd: up: boot 19, listening on /run/bouquet/logd.sock
+2026-12-08T17:02:45.123682-07:00 raspberrypi bouquetd[2303]: scaled: INFO steady at 205 g
+2026-12-08T17:02:45.123682-07:00 raspberrypi bouquetd[2303]: scaled: INFO sensor checked, sending SENSOR_OK
+2026-12-08T17:02:45.125552-07:00 raspberrypi bouquetd[2302]: logicd: sensor 1 healthy
+2026-12-08T17:02:45.324447-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_OK seq 2 event->written 200.553 ms
+2026-12-08T17:03:42.636188-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 12 clock overruns, 0 saturated
+2026-12-08T17:04:42.672350-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 27 clock overruns, 0 saturated
+2026-12-08T17:05:42.714542-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 36 clock overruns, 0 saturated
+2026-12-08T17:06:42.757599-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 53 clock overruns, 0 saturated
+2026-12-08T17:07:42.803273-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 60 clock overruns, 0 saturated
+2026-12-08T17:08:42.843546-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 70 clock overruns, 0 saturated
+2026-12-08T17:09:30.414437-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -205 g
+2026-12-08T17:09:30.416717-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 2 event->logicd 0.189 ms
+2026-12-08T17:09:30.615218-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 3 event->written 200.763 ms
+2026-12-08T17:09:30.776907-07:00 raspberrypi bouquetd[2304]: pird: INFO deposit #1 (1 edge)
+2026-12-08T17:09:30.778518-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect DEPOSIT pird seq 2 event->logicd 50.405 ms
+2026-12-08T17:09:30.808287-07:00 raspberrypi bouquetd[2301]: logd: latency: store DEPOSIT seq 4 event->written 81.598 ms
+2026-12-08T17:09:30.808287-07:00 raspberrypi bouquetd[2301]: logd: latency: durable PAID seq 5 recv->synced 31.038 ms
+2026-12-08T17:09:42.888129-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 84 clock overruns, 0 saturated
+2026-12-08T17:10:32.211415-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T17:10:32.213680-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 3 event->logicd 0.147 ms
+2026-12-08T17:10:32.412154-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 6 event->written 200.731 ms
+2026-12-08T17:10:42.934227-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 95 clock overruns, 0 saturated
+2026-12-08T17:11:03.164511-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -205 g
+2026-12-08T17:11:03.166635-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 4 event->logicd 0.141 ms
+2026-12-08T17:11:03.365213-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 7 event->written 200.688 ms
+2026-12-08T17:11:42.962253-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 98 clock overruns, 0 saturated
+2026-12-08T17:12:33.304991-07:00 raspberrypi bouquetd[2301]: logd: latency: durable UNPAID seq 8 recv->synced 138.519 ms
+2026-12-08T17:12:42.968152-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 105 clock overruns, 0 saturated
+2026-12-08T17:12:47.902301-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T17:12:47.904400-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 5 event->logicd 0.182 ms
+2026-12-08T17:12:48.102979-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 9 event->written 200.676 ms
+2026-12-08T17:13:33.003088-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -205 g
+2026-12-08T17:13:33.004957-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 6 event->logicd 0.179 ms
+2026-12-08T17:13:33.086205-07:00 raspberrypi bouquetd[2304]: pird: INFO deposit #2 (1 edge)
+2026-12-08T17:13:33.087764-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect DEPOSIT pird seq 3 event->logicd 50.394 ms
+2026-12-08T17:13:33.116664-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 10 event->written 113.555 ms
+2026-12-08T17:13:33.116664-07:00 raspberrypi bouquetd[2301]: logd: latency: store DEPOSIT seq 11 event->written 80.665 ms
+2026-12-08T17:13:33.116664-07:00 raspberrypi bouquetd[2301]: logd: latency: durable PAID seq 12 recv->synced 30.106 ms
+2026-12-08T17:13:43.062418-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 113 clock overruns, 0 saturated
+2026-12-08T17:14:02.738133-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T17:14:02.740239-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 7 event->logicd 0.177 ms
+2026-12-08T17:14:02.938877-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 13 event->written 200.733 ms
+2026-12-08T17:14:43.083965-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 122 clock overruns, 0 saturated
+2026-12-08T17:15:43.107263-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 139 clock overruns, 0 saturated
+2026-12-08T17:16:43.132246-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 148 clock overruns, 0 saturated
+2026-12-08T17:17:43.157483-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 157 clock overruns, 0 saturated
+2026-12-08T17:18:43.181584-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 164 clock overruns, 0 saturated
+2026-12-08T17:19:43.256343-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 176 clock overruns, 0 saturated
+2026-12-08T17:20:43.328025-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 183 clock overruns, 0 saturated
+2026-12-08T17:21:43.404363-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 198 clock overruns, 0 saturated
+2026-12-08T17:22:43.427289-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 208 clock overruns, 0 saturated
+2026-12-08T17:23:43.454711-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 216 clock overruns, 0 saturated
+2026-12-08T17:24:43.529357-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 225 clock overruns, 0 saturated
+2026-12-08T17:25:43.595112-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 241 clock overruns, 0 saturated
+2026-12-08T17:26:43.669320-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 254 clock overruns, 0 saturated
+2026-12-08T17:27:43.727681-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 272 clock overruns, 0 saturated
+2026-12-08T17:28:43.745365-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 286 clock overruns, 0 saturated
+2026-12-08T17:29:43.769156-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 299 clock overruns, 0 saturated
+2026-12-08T17:30:43.842013-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 310 clock overruns, 0 saturated
+2026-12-08T17:31:43.868707-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 317 clock overruns, 0 saturated
+2026-12-08T17:32:43.944491-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 329 clock overruns, 0 saturated
+2026-12-08T17:33:43.994661-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 340 clock overruns, 0 saturated
+2026-12-08T17:34:44.030790-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 352 clock overruns, 0 saturated
+2026-12-08T17:35:44.078496-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 362 clock overruns, 0 saturated
+2026-12-08T17:36:44.107883-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 375 clock overruns, 0 saturated
+2026-12-08T17:37:44.131096-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 387 clock overruns, 0 saturated
+2026-12-08T17:38:44.155050-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 397 clock overruns, 0 saturated
+2026-12-08T17:39:44.228552-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 407 clock overruns, 0 saturated
+2026-12-08T17:40:44.297867-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 418 clock overruns, 0 saturated
+2026-12-08T17:41:44.324603-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 420 clock overruns, 0 saturated
+2026-12-08T17:42:44.344757-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 424 clock overruns, 0 saturated
+2026-12-08T17:43:44.365471-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 434 clock overruns, 0 saturated
+2026-12-08T17:44:44.388171-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 441 clock overruns, 0 saturated
+2026-12-08T17:45:44.459417-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 451 clock overruns, 0 saturated
+2026-12-08T17:46:44.527977-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 459 clock overruns, 0 saturated
+2026-12-08T17:47:44.537309-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 464 clock overruns, 0 saturated
+2026-12-08T17:48:44.606708-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 474 clock overruns, 0 saturated
+2026-12-08T17:49:44.628489-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 486 clock overruns, 0 saturated
+2026-12-08T17:50:44.651656-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 493 clock overruns, 0 saturated
+2026-12-08T17:51:44.724370-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 504 clock overruns, 0 saturated
+2026-12-08T17:52:44.797520-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 513 clock overruns, 0 saturated
+2026-12-08T17:53:44.866864-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 523 clock overruns, 0 saturated
+2026-12-08T17:54:44.884492-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 539 clock overruns, 0 saturated
+2026-12-08T17:55:44.953347-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 544 clock overruns, 0 saturated
+2026-12-08T17:56:44.995310-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 550 clock overruns, 0 saturated
+2026-12-08T17:57:45.036901-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 558 clock overruns, 0 saturated
+2026-12-08T17:58:45.074544-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 567 clock overruns, 0 saturated
+2026-12-08T17:59:45.099296-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 577 clock overruns, 0 saturated
+2026-12-08T18:00:45.140178-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 596 clock overruns, 0 saturated
+2026-12-08T18:01:45.171498-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 606 clock overruns, 0 saturated
+2026-12-08T18:02:42.681043-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 3600 s, rss 2200 kB
+2026-12-08T18:02:42.682530-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 3600 s, last beat 0.3 s ago, rss 1376 kB, restarts 0
+2026-12-08T18:02:42.682530-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 3600 s, last beat 0.3 s ago, rss 1364 kB, restarts 0
+2026-12-08T18:02:42.682530-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 2303 up for 3600 s, last beat 0.5 s ago, rss 2264 kB, restarts 0
+2026-12-08T18:02:42.682530-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 up for 3600 s, last beat 0.3 s ago, rss 1408 kB, restarts 0
+2026-12-08T18:02:43.395331-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 3600 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 2, weight removed 3 (-615 g), weight added 3 (+615 g), PAID 2, UNPAID 1, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T18:02:45.203259-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 613 clock overruns, 0 saturated
+2026-12-08T18:03:45.235977-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 618 clock overruns, 0 saturated
+2026-12-08T18:04:45.264878-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 619 clock overruns, 0 saturated
+2026-12-08T18:05:45.308759-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 622 clock overruns, 0 saturated
+2026-12-08T18:05:47.505246-07:00 raspberrypi bouquetd[2304]: pird: INFO deposit #3 (1 edge)
+2026-12-08T18:05:47.506758-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect DEPOSIT pird seq 4 event->logicd 50.365 ms
+2026-12-08T18:05:47.536096-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -206 g
+2026-12-08T18:05:47.537516-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 8 event->logicd 0.156 ms
+2026-12-08T18:05:47.622402-07:00 raspberrypi bouquetd[2301]: logd: latency: store DEPOSIT seq 14 event->written 167.336 ms
+2026-12-08T18:05:47.622402-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 15 event->written 86.929 ms
+2026-12-08T18:05:47.622402-07:00 raspberrypi bouquetd[2301]: logd: latency: durable PAID seq 16 recv->synced 86.611 ms
+2026-12-08T18:06:17.595351-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T18:06:17.597131-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 9 event->logicd 0.183 ms
+2026-12-08T18:06:17.795064-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 17 event->written 200.778 ms
+2026-12-08T18:06:45.332824-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 623 clock overruns, 0 saturated
+2026-12-08T18:07:17.273107-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -205 g
+2026-12-08T18:07:17.275194-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 10 event->logicd 0.203 ms
+2026-12-08T18:07:17.473127-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 18 event->written 200.714 ms
+2026-12-08T18:07:45.344193-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 628 clock overruns, 0 saturated
+2026-12-08T18:08:45.407321-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 635 clock overruns, 0 saturated
+2026-12-08T18:08:47.304926-07:00 raspberrypi bouquetd[2301]: logd: latency: durable UNPAID seq 19 recv->synced 28.833 ms
+2026-12-08T18:09:02.207441-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T18:09:02.209656-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 11 event->logicd 2.800 ms
+2026-12-08T18:09:02.410100-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 20 event->written 203.352 ms
+2026-12-08T18:09:45.422386-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 638 clock overruns, 0 saturated
+2026-12-08T18:09:47.173679-07:00 raspberrypi bouquetd[2304]: pird: INFO deposit #4 (1 edge)
+2026-12-08T18:09:47.175248-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect DEPOSIT pird seq 5 event->logicd 50.363 ms
+2026-12-08T18:09:47.301780-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight -205 g
+2026-12-08T18:09:47.303517-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 12 event->logicd 0.168 ms
+2026-12-08T18:09:47.342545-07:00 raspberrypi bouquetd[2301]: logd: latency: store DEPOSIT seq 21 event->written 218.911 ms
+2026-12-08T18:09:47.342545-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 22 event->written 41.294 ms
+2026-12-08T18:09:47.342545-07:00 raspberrypi bouquetd[2301]: logd: latency: durable PAID seq 23 recv->synced 40.994 ms
+2026-12-08T18:10:17.365059-07:00 raspberrypi bouquetd[2303]: scaled: INFO weight +205 g
+2026-12-08T18:10:17.366707-07:00 raspberrypi bouquetd[2302]: logicd: latency: detect WEIGHT_DELTA scaled seq 13 event->logicd 0.236 ms
+2026-12-08T18:10:17.564444-07:00 raspberrypi bouquetd[2301]: logd: latency: store WEIGHT_DELTA seq 24 event->written 200.829 ms
+2026-12-08T18:10:45.436309-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 641 clock overruns, 0 saturated
+2026-12-08T18:11:45.499094-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 643 clock overruns, 0 saturated
+2026-12-08T18:12:45.513041-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 648 clock overruns, 0 saturated
+2026-12-08T18:13:45.528034-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 653 clock overruns, 0 saturated
+2026-12-08T18:14:45.540894-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 661 clock overruns, 0 saturated
+2026-12-08T18:15:45.555856-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 666 clock overruns, 0 saturated
+2026-12-08T18:16:45.612385-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 669 clock overruns, 0 saturated
+2026-12-08T18:17:45.621617-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 673 clock overruns, 0 saturated
+2026-12-08T18:18:45.624929-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 675 clock overruns, 0 saturated
+2026-12-08T18:19:45.670640-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 682 clock overruns, 0 saturated
+2026-12-08T18:20:45.773733-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 686 clock overruns, 0 saturated
+2026-12-08T18:21:45.875905-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 693 clock overruns, 0 saturated
+2026-12-08T18:22:45.918563-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 700 clock overruns, 0 saturated
+2026-12-08T18:23:45.942048-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 703 clock overruns, 0 saturated
+2026-12-08T18:24:45.968600-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 707 clock overruns, 0 saturated
+2026-12-08T18:25:45.988955-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 708 clock overruns, 0 saturated
+2026-12-08T18:26:46.008168-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 712 clock overruns, 0 saturated
+2026-12-08T18:27:46.024858-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 716 clock overruns, 0 saturated
+2026-12-08T18:28:46.043050-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 720 clock overruns, 0 saturated
+2026-12-08T18:29:46.059318-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 724 clock overruns, 0 saturated
+2026-12-08T18:30:46.075988-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 733 clock overruns, 0 saturated
+2026-12-08T18:31:46.095071-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 734 clock overruns, 0 saturated
+2026-12-08T18:32:46.115451-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 737 clock overruns, 0 saturated
+2026-12-08T18:33:46.132389-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 740 clock overruns, 0 saturated
+2026-12-08T18:34:46.154647-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 741 clock overruns, 0 saturated
+2026-12-08T18:35:46.174991-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 746 clock overruns, 0 saturated
+2026-12-08T18:36:46.194110-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 754 clock overruns, 0 saturated
+2026-12-08T18:37:46.213708-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 758 clock overruns, 0 saturated
+2026-12-08T18:38:46.268462-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 761 clock overruns, 0 saturated
+2026-12-08T18:39:46.319040-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 764 clock overruns, 0 saturated
+2026-12-08T18:40:46.365413-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 767 clock overruns, 0 saturated
+2026-12-08T18:41:46.409256-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 768 clock overruns, 0 saturated
+2026-12-08T18:42:46.452374-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 773 clock overruns, 0 saturated
+2026-12-08T18:43:46.496856-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 779 clock overruns, 0 saturated
+2026-12-08T18:44:46.541095-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 783 clock overruns, 0 saturated
+2026-12-08T18:45:46.567006-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 792 clock overruns, 0 saturated
+2026-12-08T18:46:46.636364-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 795 clock overruns, 0 saturated
+2026-12-08T18:47:46.683458-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 802 clock overruns, 0 saturated
+2026-12-08T18:48:46.732132-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 806 clock overruns, 0 saturated
+2026-12-08T18:49:46.768625-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 810 clock overruns, 0 saturated
+2026-12-08T18:50:46.790537-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 818 clock overruns, 0 saturated
+2026-12-08T18:51:46.838759-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 822 clock overruns, 0 saturated
+2026-12-08T18:52:46.864814-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 825 clock overruns, 0 saturated
+2026-12-08T18:53:46.890380-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 827 clock overruns, 0 saturated
+2026-12-08T18:54:46.910595-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 833 clock overruns, 0 saturated
+2026-12-08T18:55:46.927897-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 839 clock overruns, 0 saturated
+2026-12-08T18:56:46.948191-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 842 clock overruns, 0 saturated
+2026-12-08T18:57:46.966979-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 845 clock overruns, 0 saturated
+2026-12-08T18:58:46.985464-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 849 clock overruns, 0 saturated
+2026-12-08T18:59:46.999301-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 857 clock overruns, 0 saturated
+2026-12-08T19:00:47.023867-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 867 clock overruns, 0 saturated
+2026-12-08T19:01:47.040572-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 870 clock overruns, 0 saturated
+2026-12-08T19:02:42.757231-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 7200 s, rss 2200 kB
+2026-12-08T19:02:42.758754-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 7200 s, last beat 0.3 s ago, rss 1376 kB, restarts 0
+2026-12-08T19:02:42.758754-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 7200 s, last beat 0.3 s ago, rss 1364 kB, restarts 0
+2026-12-08T19:02:42.758754-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 2303 up for 7200 s, last beat 0.7 s ago, rss 2264 kB, restarts 0
+2026-12-08T19:02:42.758754-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 up for 7200 s, last beat 0.3 s ago, rss 1408 kB, restarts 0
+2026-12-08T19:02:43.488358-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 7200 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T19:02:47.059304-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 879 clock overruns, 0 saturated
+2026-12-08T19:03:47.079751-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 895 clock overruns, 0 saturated
+2026-12-08T19:04:47.100797-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 917 clock overruns, 0 saturated
+2026-12-08T19:05:47.120497-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 940 clock overruns, 0 saturated
+2026-12-08T19:06:47.129991-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 961 clock overruns, 0 saturated
+2026-12-08T19:07:47.162613-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 976 clock overruns, 0 saturated
+2026-12-08T19:08:47.180306-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 998 clock overruns, 0 saturated
+2026-12-08T19:09:47.202311-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1015 clock overruns, 0 saturated
+2026-12-08T19:10:47.223170-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1031 clock overruns, 0 saturated
+2026-12-08T19:11:47.244963-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1041 clock overruns, 0 saturated
+2026-12-08T19:12:47.266694-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1057 clock overruns, 0 saturated
+2026-12-08T19:13:47.287785-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1072 clock overruns, 0 saturated
+2026-12-08T19:14:47.310328-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1083 clock overruns, 0 saturated
+2026-12-08T19:15:47.334534-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1100 clock overruns, 0 saturated
+2026-12-08T19:16:47.355102-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1110 clock overruns, 0 saturated
+2026-12-08T19:17:47.375861-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1123 clock overruns, 0 saturated
+2026-12-08T19:18:47.403470-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1141 clock overruns, 0 saturated
+2026-12-08T19:19:47.423639-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1159 clock overruns, 0 saturated
+2026-12-08T19:20:47.442987-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1182 clock overruns, 0 saturated
+2026-12-08T19:21:47.463505-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1201 clock overruns, 0 saturated
+2026-12-08T19:22:47.488734-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1211 clock overruns, 0 saturated
+2026-12-08T19:23:47.512968-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1222 clock overruns, 0 saturated
+2026-12-08T19:24:47.533071-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1235 clock overruns, 0 saturated
+2026-12-08T19:25:47.551325-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1250 clock overruns, 0 saturated
+2026-12-08T19:26:47.572071-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1267 clock overruns, 0 saturated
+2026-12-08T19:27:47.592832-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1284 clock overruns, 0 saturated
+2026-12-08T19:28:47.612178-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1294 clock overruns, 0 saturated
+2026-12-08T19:29:47.636381-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1310 clock overruns, 0 saturated
+2026-12-08T19:30:47.658149-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1325 clock overruns, 0 saturated
+2026-12-08T19:31:47.677610-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1335 clock overruns, 0 saturated
+2026-12-08T19:32:47.698295-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1350 clock overruns, 0 saturated
+2026-12-08T19:33:47.720387-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1366 clock overruns, 0 saturated
+2026-12-08T19:34:47.743703-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1380 clock overruns, 0 saturated
+2026-12-08T19:35:47.767356-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1391 clock overruns, 0 saturated
+2026-12-08T19:36:47.772203-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1404 clock overruns, 0 saturated
+2026-12-08T19:37:47.813914-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1413 clock overruns, 0 saturated
+2026-12-08T19:38:47.839223-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1426 clock overruns, 0 saturated
+2026-12-08T19:39:47.864478-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1443 clock overruns, 0 saturated
+2026-12-08T19:40:47.891687-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1456 clock overruns, 0 saturated
+2026-12-08T19:41:47.919344-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1474 clock overruns, 0 saturated
+2026-12-08T19:42:47.946147-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1493 clock overruns, 0 saturated
+2026-12-08T19:43:47.975759-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1506 clock overruns, 0 saturated
+2026-12-08T19:44:48.001859-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1524 clock overruns, 0 saturated
+2026-12-08T19:45:48.030028-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1544 clock overruns, 0 saturated
+2026-12-08T19:46:48.035338-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1557 clock overruns, 0 saturated
+2026-12-08T19:47:48.088480-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1573 clock overruns, 0 saturated
+2026-12-08T19:48:48.111688-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1588 clock overruns, 0 saturated
+2026-12-08T19:49:48.133627-07:00 raspberrypi bouquetd[2303]: scaled: WARN discarded samples: 1603 clock overruns, 0 saturated
+2026-12-08T19:50:42.875558-07:00 raspberrypi bouquetd[2302]: logicd: sensor 1 faulted (reason 1): takes in its window end UNKNOWN
+2026-12-08T19:50:42.876922-07:00 raspberrypi bouquetd[2300]: WARN supervisor: scaled pid 2303 killed by signal 9 (Killed)
+2026-12-08T19:50:42.876922-07:00 raspberrypi bouquetd[2300]: WARN supervisor: scaled: restart 1/5 in 100 ms
+2026-12-08T19:50:42.977619-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 started
+2026-12-08T19:50:42.983241-07:00 raspberrypi bouquetd[32228]: scaled: INFO up: /dev/gpiochip0 DOUT 5, PD_SCK 6
+2026-12-08T19:50:42.983241-07:00 raspberrypi bouquetd[32228]: scaled: INFO saved baseline 204 g
+2026-12-08T19:50:42.985432-07:00 raspberrypi bouquetd[32228]: scaled: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-08T19:50:42.985721-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 up
+2026-12-08T19:50:43.074886-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_FAULT seq 25 event->written 200.606 ms
+2026-12-08T19:50:44.999916-07:00 raspberrypi bouquetd[32228]: scaled: INFO steady at 204 g
+2026-12-08T19:50:44.999916-07:00 raspberrypi bouquetd[32228]: scaled: INFO no change while scaled was down
+2026-12-08T19:50:44.999916-07:00 raspberrypi bouquetd[32228]: scaled: INFO sensor checked, sending SENSOR_OK
+2026-12-08T19:50:45.001980-07:00 raspberrypi bouquetd[2302]: logicd: sensor 1 healthy
+2026-12-08T19:50:45.200763-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_OK seq 26 event->written 200.462 ms
+2026-12-08T19:50:51.960067-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1 clock overruns, 0 saturated
+2026-12-08T19:51:51.994717-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 14 clock overruns, 0 saturated
+2026-12-08T19:52:52.024907-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 24 clock overruns, 0 saturated
+2026-12-08T19:53:52.048258-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 31 clock overruns, 0 saturated
+2026-12-08T19:54:52.056728-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 48 clock overruns, 0 saturated
+2026-12-08T19:55:52.087412-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 61 clock overruns, 0 saturated
+2026-12-08T19:56:52.107938-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 77 clock overruns, 0 saturated
+2026-12-08T19:57:52.129946-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 88 clock overruns, 0 saturated
+2026-12-08T19:58:52.155687-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 97 clock overruns, 0 saturated
+2026-12-08T19:59:52.164283-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 107 clock overruns, 0 saturated
+2026-12-08T20:00:52.207183-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 117 clock overruns, 0 saturated
+2026-12-08T20:01:52.234486-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 127 clock overruns, 0 saturated
+2026-12-08T20:02:42.853878-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 10800 s, rss 2200 kB
+2026-12-08T20:02:42.855308-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 10800 s, last beat 0.7 s ago, rss 1376 kB, restarts 0
+2026-12-08T20:02:42.855308-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 10800 s, last beat 0.6 s ago, rss 1364 kB, restarts 0
+2026-12-08T20:02:42.855308-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 719 s, last beat 0.6 s ago, rss 2264 kB, restarts 1
+2026-12-08T20:02:42.855308-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 up for 10800 s, last beat 0.6 s ago, rss 1408 kB, restarts 0
+2026-12-08T20:02:44.274273-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 10801 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 1, sensor OK 3; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T20:02:52.242824-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 137 clock overruns, 0 saturated
+2026-12-08T20:03:52.289273-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 145 clock overruns, 0 saturated
+2026-12-08T20:04:52.319259-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 153 clock overruns, 0 saturated
+2026-12-08T20:05:52.320531-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 161 clock overruns, 0 saturated
+2026-12-08T20:06:52.383691-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 167 clock overruns, 0 saturated
+2026-12-08T20:07:52.416522-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 170 clock overruns, 0 saturated
+2026-12-08T20:08:52.449384-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 175 clock overruns, 0 saturated
+2026-12-08T20:09:52.461241-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 179 clock overruns, 0 saturated
+2026-12-08T20:10:52.469003-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 182 clock overruns, 0 saturated
+2026-12-08T20:11:52.479103-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 187 clock overruns, 0 saturated
+2026-12-08T20:12:52.536532-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 191 clock overruns, 0 saturated
+2026-12-08T20:13:52.545310-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 193 clock overruns, 0 saturated
+2026-12-08T20:14:52.662296-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 199 clock overruns, 0 saturated
+2026-12-08T20:15:52.699101-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 203 clock overruns, 0 saturated
+2026-12-08T20:16:52.738139-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 207 clock overruns, 0 saturated
+2026-12-08T20:17:52.777673-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 212 clock overruns, 0 saturated
+2026-12-08T20:18:52.816394-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 214 clock overruns, 0 saturated
+2026-12-08T20:19:52.855017-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 218 clock overruns, 0 saturated
+2026-12-08T20:20:52.873592-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 222 clock overruns, 0 saturated
+2026-12-08T20:21:52.885141-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 226 clock overruns, 0 saturated
+2026-12-08T20:22:52.946548-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 232 clock overruns, 0 saturated
+2026-12-08T20:23:53.005811-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 239 clock overruns, 0 saturated
+2026-12-08T20:24:53.012584-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 240 clock overruns, 0 saturated
+2026-12-08T20:25:53.014808-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 243 clock overruns, 0 saturated
+2026-12-08T20:26:53.101567-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 250 clock overruns, 0 saturated
+2026-12-08T20:27:53.108187-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 255 clock overruns, 0 saturated
+2026-12-08T20:28:53.154174-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 261 clock overruns, 0 saturated
+2026-12-08T20:29:53.179792-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 266 clock overruns, 0 saturated
+2026-12-08T20:30:53.207716-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 270 clock overruns, 0 saturated
+2026-12-08T20:31:53.234517-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 275 clock overruns, 0 saturated
+2026-12-08T20:32:53.252481-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 282 clock overruns, 0 saturated
+2026-12-08T20:33:53.289724-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 293 clock overruns, 0 saturated
+2026-12-08T20:34:53.314862-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 294 clock overruns, 0 saturated
+2026-12-08T20:35:53.347251-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 301 clock overruns, 0 saturated
+2026-12-08T20:36:53.377708-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 302 clock overruns, 0 saturated
+2026-12-08T20:37:53.400051-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 304 clock overruns, 0 saturated
+2026-12-08T20:38:53.404537-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 312 clock overruns, 0 saturated
+2026-12-08T20:39:53.475728-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 322 clock overruns, 0 saturated
+2026-12-08T20:40:53.514620-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 324 clock overruns, 0 saturated
+2026-12-08T20:41:53.545492-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 328 clock overruns, 0 saturated
+2026-12-08T20:42:53.579272-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 331 clock overruns, 0 saturated
+2026-12-08T20:43:53.612271-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 332 clock overruns, 0 saturated
+2026-12-08T20:44:53.649301-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 336 clock overruns, 0 saturated
+2026-12-08T20:45:53.688171-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 341 clock overruns, 0 saturated
+2026-12-08T20:46:53.723396-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 344 clock overruns, 0 saturated
+2026-12-08T20:47:53.760931-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 347 clock overruns, 0 saturated
+2026-12-08T20:48:53.767015-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 353 clock overruns, 0 saturated
+2026-12-08T20:49:53.773815-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 358 clock overruns, 0 saturated
+2026-12-08T20:50:53.861118-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 363 clock overruns, 0 saturated
+2026-12-08T20:51:53.885941-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 365 clock overruns, 0 saturated
+2026-12-08T20:52:53.928455-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 370 clock overruns, 0 saturated
+2026-12-08T20:53:53.942514-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 374 clock overruns, 0 saturated
+2026-12-08T20:54:53.989744-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 377 clock overruns, 0 saturated
+2026-12-08T20:55:54.015063-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 383 clock overruns, 0 saturated
+2026-12-08T20:56:54.035167-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 391 clock overruns, 0 saturated
+2026-12-08T20:57:54.056059-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 396 clock overruns, 0 saturated
+2026-12-08T20:58:54.068174-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 400 clock overruns, 0 saturated
+2026-12-08T20:59:54.098577-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 403 clock overruns, 0 saturated
+2026-12-08T21:00:54.123329-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 405 clock overruns, 0 saturated
+2026-12-08T21:01:54.149378-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 406 clock overruns, 0 saturated
+2026-12-08T21:02:42.896801-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 14400 s, rss 2200 kB
+2026-12-08T21:02:42.896801-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 14400 s, last beat 0.7 s ago, rss 1376 kB, restarts 0
+2026-12-08T21:02:42.896801-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 14400 s, last beat 0.6 s ago, rss 1364 kB, restarts 0
+2026-12-08T21:02:42.896801-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 4319 s, last beat 0.7 s ago, rss 2264 kB, restarts 1
+2026-12-08T21:02:42.896801-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 up for 14400 s, last beat 0.5 s ago, rss 1408 kB, restarts 0
+2026-12-08T21:02:44.292316-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 14401 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 1, sensor OK 3; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T21:02:54.176440-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 410 clock overruns, 0 saturated
+2026-12-08T21:03:54.190760-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 423 clock overruns, 0 saturated
+2026-12-08T21:04:54.226951-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 430 clock overruns, 0 saturated
+2026-12-08T21:05:54.257498-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 441 clock overruns, 0 saturated
+2026-12-08T21:06:54.285859-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 451 clock overruns, 0 saturated
+2026-12-08T21:07:54.314078-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 459 clock overruns, 0 saturated
+2026-12-08T21:08:54.332683-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 474 clock overruns, 0 saturated
+2026-12-08T21:09:54.371974-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 489 clock overruns, 0 saturated
+2026-12-08T21:10:54.401460-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 503 clock overruns, 0 saturated
+2026-12-08T21:11:54.425471-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 522 clock overruns, 0 saturated
+2026-12-08T21:12:54.428798-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 531 clock overruns, 0 saturated
+2026-12-08T21:13:54.432610-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 547 clock overruns, 0 saturated
+2026-12-08T21:14:54.435672-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 568 clock overruns, 0 saturated
+2026-12-08T21:15:54.439070-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 578 clock overruns, 0 saturated
+2026-12-08T21:16:54.441154-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 593 clock overruns, 0 saturated
+2026-12-08T21:17:54.442581-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 604 clock overruns, 0 saturated
+2026-12-08T21:18:54.552294-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 617 clock overruns, 0 saturated
+2026-12-08T21:19:54.657030-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 623 clock overruns, 0 saturated
+2026-12-08T21:20:54.688853-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 638 clock overruns, 0 saturated
+2026-12-08T21:21:54.729270-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 647 clock overruns, 0 saturated
+2026-12-08T21:22:54.748714-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 659 clock overruns, 0 saturated
+2026-12-08T21:23:54.772859-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 673 clock overruns, 0 saturated
+2026-12-08T21:24:54.800936-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 688 clock overruns, 0 saturated
+2026-12-08T21:25:54.831865-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 697 clock overruns, 0 saturated
+2026-12-08T21:26:54.860662-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 703 clock overruns, 0 saturated
+2026-12-08T21:27:54.889222-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 715 clock overruns, 0 saturated
+2026-12-08T21:28:54.920834-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 729 clock overruns, 0 saturated
+2026-12-08T21:29:54.954927-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 739 clock overruns, 0 saturated
+2026-12-08T21:30:54.989291-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 754 clock overruns, 0 saturated
+2026-12-08T21:31:55.025846-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 767 clock overruns, 0 saturated
+2026-12-08T21:32:55.038427-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 778 clock overruns, 0 saturated
+2026-12-08T21:33:55.101713-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 790 clock overruns, 0 saturated
+2026-12-08T21:34:55.140556-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 800 clock overruns, 0 saturated
+2026-12-08T21:35:55.162626-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 824 clock overruns, 0 saturated
+2026-12-08T21:36:55.215032-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 838 clock overruns, 0 saturated
+2026-12-08T21:37:55.250843-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 849 clock overruns, 0 saturated
+2026-12-08T21:38:55.259931-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 871 clock overruns, 0 saturated
+2026-12-08T21:39:55.314885-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 884 clock overruns, 0 saturated
+2026-12-08T21:40:55.340444-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 893 clock overruns, 0 saturated
+2026-12-08T21:41:55.364185-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 903 clock overruns, 0 saturated
+2026-12-08T21:42:55.386892-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 915 clock overruns, 0 saturated
+2026-12-08T21:43:55.410151-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 925 clock overruns, 0 saturated
+2026-12-08T21:44:55.431998-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 938 clock overruns, 0 saturated
+2026-12-08T21:45:55.455076-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 952 clock overruns, 0 saturated
+2026-12-08T21:46:55.458433-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 959 clock overruns, 0 saturated
+2026-12-08T21:47:55.502682-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 976 clock overruns, 0 saturated
+2026-12-08T21:48:55.513814-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 984 clock overruns, 0 saturated
+2026-12-08T21:49:55.543561-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 996 clock overruns, 0 saturated
+2026-12-08T21:50:55.560349-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1008 clock overruns, 0 saturated
+2026-12-08T21:51:55.578864-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1014 clock overruns, 0 saturated
+2026-12-08T21:52:55.599332-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1021 clock overruns, 0 saturated
+2026-12-08T21:53:55.621851-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1033 clock overruns, 0 saturated
+2026-12-08T21:54:55.642725-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1044 clock overruns, 0 saturated
+2026-12-08T21:55:55.666340-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1056 clock overruns, 0 saturated
+2026-12-08T21:56:55.690654-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1066 clock overruns, 0 saturated
+2026-12-08T21:57:55.719575-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1074 clock overruns, 0 saturated
+2026-12-08T21:58:55.742773-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1079 clock overruns, 0 saturated
+2026-12-08T21:59:55.767874-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1085 clock overruns, 0 saturated
+2026-12-08T22:00:55.797415-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1097 clock overruns, 0 saturated
+2026-12-08T22:01:55.820269-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1108 clock overruns, 0 saturated
+2026-12-08T22:02:42.976402-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 18000 s, rss 2200 kB
+2026-12-08T22:02:42.977795-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 18000 s, last beat 1.0 s ago, rss 1376 kB, restarts 0
+2026-12-08T22:02:42.977795-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 18000 s, last beat 0.9 s ago, rss 1364 kB, restarts 0
+2026-12-08T22:02:42.977795-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 7919 s, last beat 0.1 s ago, rss 2264 kB, restarts 1
+2026-12-08T22:02:42.977795-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 2304 up for 18000 s, last beat 0.7 s ago, rss 1408 kB, restarts 0
+2026-12-08T22:02:45.090332-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 18002 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 1, sensor OK 3; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T22:02:55.852699-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1118 clock overruns, 0 saturated
+2026-12-08T22:03:55.882233-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1120 clock overruns, 0 saturated
+2026-12-08T22:04:55.908637-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1126 clock overruns, 0 saturated
+2026-12-08T22:05:55.915853-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1133 clock overruns, 0 saturated
+2026-12-08T22:06:55.919283-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1137 clock overruns, 0 saturated
+2026-12-08T22:07:55.922835-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1143 clock overruns, 0 saturated
+2026-12-08T22:08:55.977307-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1149 clock overruns, 0 saturated
+2026-12-08T22:09:56.033181-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1151 clock overruns, 0 saturated
+2026-12-08T22:10:56.116878-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1160 clock overruns, 0 saturated
+2026-12-08T22:11:56.151672-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1161 clock overruns, 0 saturated
+2026-12-08T22:12:56.188014-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1170 clock overruns, 0 saturated
+2026-12-08T22:13:56.205261-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1175 clock overruns, 0 saturated
+2026-12-08T22:14:56.217564-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1177 clock overruns, 0 saturated
+2026-12-08T22:15:56.231410-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1179 clock overruns, 0 saturated
+2026-12-08T22:16:56.244516-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1185 clock overruns, 0 saturated
+2026-12-08T22:17:56.258469-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1189 clock overruns, 0 saturated
+2026-12-08T22:18:56.272678-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1193 clock overruns, 0 saturated
+2026-12-08T22:19:56.283716-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1200 clock overruns, 0 saturated
+2026-12-08T22:20:56.342386-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1204 clock overruns, 0 saturated
+2026-12-08T22:21:56.345274-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1206 clock overruns, 0 saturated
+2026-12-08T22:22:56.346443-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1214 clock overruns, 0 saturated
+2026-12-08T22:23:56.453696-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1218 clock overruns, 0 saturated
+2026-12-08T22:24:56.561238-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1221 clock overruns, 0 saturated
+2026-12-08T22:25:56.648364-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1224 clock overruns, 0 saturated
+2026-12-08T22:26:56.679195-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1232 clock overruns, 0 saturated
+2026-12-08T22:27:56.709324-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1236 clock overruns, 0 saturated
+2026-12-08T22:28:56.743360-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1241 clock overruns, 0 saturated
+2026-12-08T22:29:56.778431-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1242 clock overruns, 0 saturated
+2026-12-08T22:30:56.810331-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1245 clock overruns, 0 saturated
+2026-12-08T22:31:56.818834-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1248 clock overruns, 0 saturated
+2026-12-08T22:32:56.829408-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1251 clock overruns, 0 saturated
+2026-12-08T22:33:56.839000-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1257 clock overruns, 0 saturated
+2026-12-08T22:34:56.850058-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1262 clock overruns, 0 saturated
+2026-12-08T22:35:56.863927-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1267 clock overruns, 0 saturated
+2026-12-08T22:36:56.877565-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1271 clock overruns, 0 saturated
+2026-12-08T22:37:56.889757-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1272 clock overruns, 0 saturated
+2026-12-08T22:38:42.609509-07:00 raspberrypi bouquetd[2302]: logicd: sensor 0 faulted (reason 1): takes in its window end UNKNOWN
+2026-12-08T22:38:42.611223-07:00 raspberrypi bouquetd[2300]: WARN supervisor: pird pid 2304 killed by signal 9 (Killed)
+2026-12-08T22:38:42.611223-07:00 raspberrypi bouquetd[2300]: WARN supervisor: pird: restart 1/5 in 100 ms
+2026-12-08T22:38:42.713825-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 started
+2026-12-08T22:38:42.716360-07:00 raspberrypi bouquetd[61676]: pird: INFO calibrated: PIR holds 3109-3141 ms, stuck after 30000 ms
+2026-12-08T22:38:42.724103-07:00 raspberrypi bouquetd[61676]: pird: INFO up: /dev/gpiochip0 line 22, PIR idle
+2026-12-08T22:38:42.724103-07:00 raspberrypi bouquetd[61676]: pird: INFO sensor checked, sending SENSOR_OK
+2026-12-08T22:38:42.724878-07:00 raspberrypi bouquetd[61676]: pird: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-08T22:38:42.725142-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 up
+2026-12-08T22:38:42.725396-07:00 raspberrypi bouquetd[2302]: logicd: sensor 0 healthy
+2026-12-08T22:38:42.809272-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_FAULT seq 27 event->written 199.874 ms
+2026-12-08T22:38:42.809272-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_OK seq 28 event->written 84.389 ms
+2026-12-08T22:38:56.905434-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1277 clock overruns, 0 saturated
+2026-12-08T22:39:56.921584-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1279 clock overruns, 0 saturated
+2026-12-08T22:40:56.987986-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1284 clock overruns, 0 saturated
+2026-12-08T22:41:57.002441-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1285 clock overruns, 0 saturated
+2026-12-08T22:42:57.068571-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1289 clock overruns, 0 saturated
+2026-12-08T22:43:57.086223-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1295 clock overruns, 0 saturated
+2026-12-08T22:44:57.153509-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1301 clock overruns, 0 saturated
+2026-12-08T22:45:57.172348-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1305 clock overruns, 0 saturated
+2026-12-08T22:46:57.190600-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1310 clock overruns, 0 saturated
+2026-12-08T22:47:57.209506-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1313 clock overruns, 0 saturated
+2026-12-08T22:48:57.280076-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1318 clock overruns, 0 saturated
+2026-12-08T22:49:57.299419-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1325 clock overruns, 0 saturated
+2026-12-08T22:50:57.366025-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1327 clock overruns, 0 saturated
+2026-12-08T22:51:57.381277-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1334 clock overruns, 0 saturated
+2026-12-08T22:52:57.441158-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1337 clock overruns, 0 saturated
+2026-12-08T22:53:57.495674-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1343 clock overruns, 0 saturated
+2026-12-08T22:54:57.501639-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1348 clock overruns, 0 saturated
+2026-12-08T22:55:57.559850-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1352 clock overruns, 0 saturated
+2026-12-08T22:56:57.565951-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1355 clock overruns, 0 saturated
+2026-12-08T22:57:57.626956-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1359 clock overruns, 0 saturated
+2026-12-08T22:58:57.638340-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1363 clock overruns, 0 saturated
+2026-12-08T22:59:57.654297-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1366 clock overruns, 0 saturated
+2026-12-08T23:00:57.722767-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1370 clock overruns, 0 saturated
+2026-12-08T23:01:57.743687-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1373 clock overruns, 0 saturated
+2026-12-08T23:02:42.980328-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 21600 s, rss 2200 kB
+2026-12-08T23:02:42.981748-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 21600 s, last beat 0.0 s ago, rss 1376 kB, restarts 0
+2026-12-08T23:02:42.981748-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 21600 s, last beat 0.9 s ago, rss 1364 kB, restarts 0
+2026-12-08T23:02:42.981748-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 11520 s, last beat 0.9 s ago, rss 2264 kB, restarts 1
+2026-12-08T23:02:42.981748-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 1440 s, last beat 0.6 s ago, rss 1416 kB, restarts 1
+2026-12-08T23:02:46.054537-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 21603 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 2, sensor OK 4; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-08T23:02:57.764570-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1383 clock overruns, 0 saturated
+2026-12-08T23:03:57.783687-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1390 clock overruns, 0 saturated
+2026-12-08T23:04:57.802058-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1401 clock overruns, 0 saturated
+2026-12-08T23:05:57.872209-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1408 clock overruns, 0 saturated
+2026-12-08T23:06:57.943375-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1419 clock overruns, 0 saturated
+2026-12-08T23:07:58.015566-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1428 clock overruns, 0 saturated
+2026-12-08T23:08:58.041801-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1436 clock overruns, 0 saturated
+2026-12-08T23:09:58.067386-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1448 clock overruns, 0 saturated
+2026-12-08T23:10:58.096876-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1460 clock overruns, 0 saturated
+2026-12-08T23:11:58.170376-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1471 clock overruns, 0 saturated
+2026-12-08T23:12:58.248219-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1482 clock overruns, 0 saturated
+2026-12-08T23:13:58.278231-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1497 clock overruns, 0 saturated
+2026-12-08T23:14:58.310706-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1507 clock overruns, 0 saturated
+2026-12-08T23:15:58.390305-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1518 clock overruns, 0 saturated
+2026-12-08T23:16:58.421351-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1537 clock overruns, 0 saturated
+2026-12-08T23:17:58.446807-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1549 clock overruns, 0 saturated
+2026-12-08T23:18:58.516886-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1558 clock overruns, 0 saturated
+2026-12-08T23:19:58.581643-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1571 clock overruns, 0 saturated
+2026-12-08T23:20:58.647931-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1584 clock overruns, 0 saturated
+2026-12-08T23:21:58.715535-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1597 clock overruns, 0 saturated
+2026-12-08T23:22:58.734318-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1608 clock overruns, 0 saturated
+2026-12-08T23:23:58.809968-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1621 clock overruns, 0 saturated
+2026-12-08T23:24:58.838607-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1632 clock overruns, 0 saturated
+2026-12-08T23:25:58.904279-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1648 clock overruns, 0 saturated
+2026-12-08T23:26:58.922474-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1661 clock overruns, 0 saturated
+2026-12-08T23:27:59.003206-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1674 clock overruns, 0 saturated
+2026-12-08T23:28:59.024071-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1691 clock overruns, 0 saturated
+2026-12-08T23:29:59.042500-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1701 clock overruns, 0 saturated
+2026-12-08T23:30:59.078349-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1712 clock overruns, 0 saturated
+2026-12-08T23:31:59.116252-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1722 clock overruns, 0 saturated
+2026-12-08T23:32:59.153939-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1732 clock overruns, 0 saturated
+2026-12-08T23:33:59.193673-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1743 clock overruns, 0 saturated
+2026-12-08T23:34:59.284669-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1757 clock overruns, 0 saturated
+2026-12-08T23:35:59.326821-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1769 clock overruns, 0 saturated
+2026-12-08T23:36:59.356906-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1777 clock overruns, 0 saturated
+2026-12-08T23:37:59.449195-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1789 clock overruns, 0 saturated
+2026-12-08T23:38:59.482938-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1801 clock overruns, 0 saturated
+2026-12-08T23:39:59.506127-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1812 clock overruns, 0 saturated
+2026-12-08T23:40:59.517586-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1823 clock overruns, 0 saturated
+2026-12-08T23:41:59.548256-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1835 clock overruns, 0 saturated
+2026-12-08T23:42:59.566270-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1844 clock overruns, 0 saturated
+2026-12-08T23:43:59.586085-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1851 clock overruns, 0 saturated
+2026-12-08T23:44:59.605016-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1857 clock overruns, 0 saturated
+2026-12-08T23:45:59.618175-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1867 clock overruns, 0 saturated
+2026-12-08T23:46:59.644415-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1877 clock overruns, 0 saturated
+2026-12-08T23:47:59.664113-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1888 clock overruns, 0 saturated
+2026-12-08T23:48:59.683692-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1899 clock overruns, 0 saturated
+2026-12-08T23:49:59.705267-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1914 clock overruns, 0 saturated
+2026-12-08T23:50:59.729522-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1924 clock overruns, 0 saturated
+2026-12-08T23:51:59.753303-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1937 clock overruns, 0 saturated
+2026-12-08T23:52:59.776139-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1950 clock overruns, 0 saturated
+2026-12-08T23:53:59.800987-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1963 clock overruns, 0 saturated
+2026-12-08T23:54:59.827873-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1975 clock overruns, 0 saturated
+2026-12-08T23:55:59.851974-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 1986 clock overruns, 0 saturated
+2026-12-08T23:56:59.874121-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2004 clock overruns, 0 saturated
+2026-12-08T23:57:59.885952-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2011 clock overruns, 0 saturated
+2026-12-08T23:58:59.924750-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2029 clock overruns, 0 saturated
+2026-12-08T23:59:59.940225-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2038 clock overruns, 0 saturated
+2026-12-09T00:00:59.981243-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2048 clock overruns, 0 saturated
+2026-12-09T00:02:00.002203-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2065 clock overruns, 0 saturated
+2026-12-09T00:02:43.032981-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 25200 s, rss 2200 kB
+2026-12-09T00:02:43.039891-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 25200 s, last beat 0.3 s ago, rss 1376 kB, restarts 0
+2026-12-09T00:02:43.039891-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 25200 s, last beat 0.2 s ago, rss 1364 kB, restarts 0
+2026-12-09T00:02:43.039891-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 15120 s, last beat 0.0 s ago, rss 2264 kB, restarts 1
+2026-12-09T00:02:43.039891-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 5040 s, last beat 0.8 s ago, rss 1416 kB, restarts 1
+2026-12-09T00:02:46.841111-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 25204 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 2, sensor OK 4; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-09T00:03:00.043860-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2076 clock overruns, 0 saturated
+2026-12-09T00:04:00.072899-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2080 clock overruns, 0 saturated
+2026-12-09T00:05:00.103415-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2085 clock overruns, 0 saturated
+2026-12-09T00:06:00.133173-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2091 clock overruns, 0 saturated
+2026-12-09T00:07:00.164973-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2096 clock overruns, 0 saturated
+2026-12-09T00:08:00.197749-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2098 clock overruns, 0 saturated
+2026-12-09T00:09:00.220408-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2101 clock overruns, 0 saturated
+2026-12-09T00:10:00.227325-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2107 clock overruns, 0 saturated
+2026-12-09T00:11:00.294967-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2113 clock overruns, 0 saturated
+2026-12-09T00:12:00.302515-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2119 clock overruns, 0 saturated
+2026-12-09T00:13:00.372656-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2126 clock overruns, 0 saturated
+2026-12-09T00:14:00.415407-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2131 clock overruns, 0 saturated
+2026-12-09T00:15:00.456958-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2137 clock overruns, 0 saturated
+2026-12-09T00:16:00.499675-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2141 clock overruns, 0 saturated
+2026-12-09T00:17:00.543514-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2149 clock overruns, 0 saturated
+2026-12-09T00:18:00.564592-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2156 clock overruns, 0 saturated
+2026-12-09T00:19:00.580265-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2166 clock overruns, 0 saturated
+2026-12-09T00:20:00.585540-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2174 clock overruns, 0 saturated
+2026-12-09T00:21:00.602532-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2182 clock overruns, 0 saturated
+2026-12-09T00:22:00.672608-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2194 clock overruns, 0 saturated
+2026-12-09T00:23:00.755099-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2197 clock overruns, 0 saturated
+2026-12-09T00:24:00.774830-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2202 clock overruns, 0 saturated
+2026-12-09T00:25:00.794803-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2211 clock overruns, 0 saturated
+2026-12-09T00:26:00.877814-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2219 clock overruns, 0 saturated
+2026-12-09T00:27:00.963694-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2223 clock overruns, 0 saturated
+2026-12-09T00:28:01.049230-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2226 clock overruns, 0 saturated
+2026-12-09T00:29:01.071344-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2228 clock overruns, 0 saturated
+2026-12-09T00:30:01.153721-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2234 clock overruns, 0 saturated
+2026-12-09T00:31:01.208567-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2243 clock overruns, 0 saturated
+2026-12-09T00:32:01.257472-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2249 clock overruns, 0 saturated
+2026-12-09T00:33:01.288423-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2255 clock overruns, 0 saturated
+2026-12-09T00:34:01.314500-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2265 clock overruns, 0 saturated
+2026-12-09T00:35:01.407381-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2272 clock overruns, 0 saturated
+2026-12-09T00:36:01.455736-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2278 clock overruns, 0 saturated
+2026-12-09T00:37:01.469413-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2281 clock overruns, 0 saturated
+2026-12-09T00:38:01.552068-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2283 clock overruns, 0 saturated
+2026-12-09T00:39:01.606797-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2289 clock overruns, 0 saturated
+2026-12-09T00:40:01.627414-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2295 clock overruns, 0 saturated
+2026-12-09T00:41:01.657348-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2301 clock overruns, 0 saturated
+2026-12-09T00:42:01.731066-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2308 clock overruns, 0 saturated
+2026-12-09T00:43:01.735937-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2309 clock overruns, 0 saturated
+2026-12-09T00:44:01.771315-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2317 clock overruns, 0 saturated
+2026-12-09T00:45:01.809050-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2321 clock overruns, 0 saturated
+2026-12-09T00:46:01.831219-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2324 clock overruns, 0 saturated
+2026-12-09T00:47:01.866695-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2330 clock overruns, 0 saturated
+2026-12-09T00:48:01.889268-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2338 clock overruns, 0 saturated
+2026-12-09T00:49:01.904553-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2344 clock overruns, 0 saturated
+2026-12-09T00:50:01.922169-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2350 clock overruns, 0 saturated
+2026-12-09T00:51:01.940539-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2354 clock overruns, 0 saturated
+2026-12-09T00:52:01.958579-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2358 clock overruns, 0 saturated
+2026-12-09T00:53:01.975402-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2359 clock overruns, 0 saturated
+2026-12-09T00:54:01.991922-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2366 clock overruns, 0 saturated
+2026-12-09T00:55:02.013103-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2368 clock overruns, 0 saturated
+2026-12-09T00:56:02.033273-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2373 clock overruns, 0 saturated
+2026-12-09T00:57:02.050609-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2381 clock overruns, 0 saturated
+2026-12-09T00:58:02.069757-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2387 clock overruns, 0 saturated
+2026-12-09T00:59:02.088830-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2391 clock overruns, 0 saturated
+2026-12-09T01:00:02.107254-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2399 clock overruns, 0 saturated
+2026-12-09T01:01:02.128090-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2405 clock overruns, 0 saturated
+2026-12-09T01:02:02.149565-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2407 clock overruns, 0 saturated
+2026-12-09T01:02:43.098993-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 28800 s, rss 2200 kB
+2026-12-09T01:02:43.100503-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 28800 s, last beat 0.2 s ago, rss 1376 kB, restarts 0
+2026-12-09T01:02:43.100503-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 2302 up for 28800 s, last beat 0.2 s ago, rss 1364 kB, restarts 0
+2026-12-09T01:02:43.100503-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 18720 s, last beat 0.9 s ago, rss 2264 kB, restarts 1
+2026-12-09T01:02:43.100503-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 8640 s, last beat 0.8 s ago, rss 1416 kB, restarts 1
+2026-12-09T01:02:46.918626-07:00 raspberrypi bouquetd[2302]: logicd: heartbeat: up 28804 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 4, weight removed 6 (-1231 g), weight added 6 (+1230 g), PAID 4, UNPAID 2, UNKNOWN 0, DONATION 0, sensor faults 2, sensor OK 4; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-09T01:03:02.164383-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2416 clock overruns, 0 saturated
+2026-12-09T01:04:02.167271-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2427 clock overruns, 0 saturated
+2026-12-09T01:05:02.213476-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2438 clock overruns, 0 saturated
+2026-12-09T01:06:02.235094-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2448 clock overruns, 0 saturated
+2026-12-09T01:07:02.245768-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2459 clock overruns, 0 saturated
+2026-12-09T01:08:02.276671-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2463 clock overruns, 0 saturated
+2026-12-09T01:09:02.279414-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2472 clock overruns, 0 saturated
+2026-12-09T01:10:02.324865-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2481 clock overruns, 0 saturated
+2026-12-09T01:11:02.348345-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2492 clock overruns, 0 saturated
+2026-12-09T01:12:02.370784-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2497 clock overruns, 0 saturated
+2026-12-09T01:13:02.389033-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2508 clock overruns, 0 saturated
+2026-12-09T01:14:02.414149-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2515 clock overruns, 0 saturated
+2026-12-09T01:15:02.433966-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2529 clock overruns, 0 saturated
+2026-12-09T01:16:02.457588-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2538 clock overruns, 0 saturated
+2026-12-09T01:17:02.475746-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2547 clock overruns, 0 saturated
+2026-12-09T01:18:02.496495-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2553 clock overruns, 0 saturated
+2026-12-09T01:19:02.499597-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2566 clock overruns, 0 saturated
+2026-12-09T01:20:02.540666-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2580 clock overruns, 0 saturated
+2026-12-09T01:21:02.558650-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2593 clock overruns, 0 saturated
+2026-12-09T01:22:02.576578-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2601 clock overruns, 0 saturated
+2026-12-09T01:23:02.586704-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2615 clock overruns, 0 saturated
+2026-12-09T01:24:02.587390-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2627 clock overruns, 0 saturated
+2026-12-09T01:25:02.589259-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2635 clock overruns, 0 saturated
+2026-12-09T01:26:02.664400-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2649 clock overruns, 0 saturated
+2026-12-09T01:26:42.517466-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logicd pid 2302 killed by signal 9 (Killed)
+2026-12-09T01:26:42.517466-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logicd: restart 1/5 in 100 ms
+2026-12-09T01:26:42.619284-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 started
+2026-12-09T01:26:42.621245-07:00 raspberrypi bouquetd[91199]: logicd: up: listening on /run/bouquet/logicd.sock, logd at /run/bouquet/logd.sock, window 90000 ms
+2026-12-09T01:26:42.623474-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 up
+2026-12-09T01:26:42.678649-07:00 raspberrypi bouquetd[32228]: scaled: WARN logicd closed the connection; reconnecting
+2026-12-09T01:26:42.783487-07:00 raspberrypi bouquetd[61676]: pird: WARN logicd closed the connection; reconnecting
+2026-12-09T01:26:43.678973-07:00 raspberrypi bouquetd[32228]: scaled: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-09T01:26:43.680565-07:00 raspberrypi bouquetd[91199]: logicd: sensor 1 healthy
+2026-12-09T01:26:43.784617-07:00 raspberrypi bouquetd[61676]: pird: INFO connected to logicd at /run/bouquet/logicd.sock
+2026-12-09T01:26:43.785984-07:00 raspberrypi bouquetd[91199]: logicd: sensor 0 healthy
+2026-12-09T01:26:43.880096-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_OK seq 29 event->written 201.014 ms
+2026-12-09T01:26:43.880096-07:00 raspberrypi bouquetd[2301]: logd: latency: store SENSOR_OK seq 30 event->written 95.340 ms
+2026-12-09T01:27:02.685780-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2661 clock overruns, 0 saturated
+2026-12-09T01:28:02.698346-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2671 clock overruns, 0 saturated
+2026-12-09T01:29:02.734479-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2680 clock overruns, 0 saturated
+2026-12-09T01:30:02.757486-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2684 clock overruns, 0 saturated
+2026-12-09T01:31:02.765305-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2695 clock overruns, 0 saturated
+2026-12-09T01:32:02.811574-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2702 clock overruns, 0 saturated
+2026-12-09T01:33:02.835550-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2710 clock overruns, 0 saturated
+2026-12-09T01:34:02.861150-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2721 clock overruns, 0 saturated
+2026-12-09T01:35:02.889740-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2731 clock overruns, 0 saturated
+2026-12-09T01:36:02.905578-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2744 clock overruns, 0 saturated
+2026-12-09T01:37:02.915874-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2754 clock overruns, 0 saturated
+2026-12-09T01:38:02.976709-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2769 clock overruns, 0 saturated
+2026-12-09T01:39:03.008381-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2779 clock overruns, 0 saturated
+2026-12-09T01:40:03.037333-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2786 clock overruns, 0 saturated
+2026-12-09T01:41:03.058179-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2799 clock overruns, 0 saturated
+2026-12-09T01:42:03.063961-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2808 clock overruns, 0 saturated
+2026-12-09T01:43:03.111012-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2824 clock overruns, 0 saturated
+2026-12-09T01:44:03.133160-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2831 clock overruns, 0 saturated
+2026-12-09T01:45:03.156170-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2837 clock overruns, 0 saturated
+2026-12-09T01:46:03.175574-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2844 clock overruns, 0 saturated
+2026-12-09T01:47:03.196220-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2853 clock overruns, 0 saturated
+2026-12-09T01:48:03.217325-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2863 clock overruns, 0 saturated
+2026-12-09T01:49:03.237465-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2870 clock overruns, 0 saturated
+2026-12-09T01:50:03.258213-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2878 clock overruns, 0 saturated
+2026-12-09T01:51:03.280227-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2888 clock overruns, 0 saturated
+2026-12-09T01:52:03.303136-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2894 clock overruns, 0 saturated
+2026-12-09T01:53:03.325883-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2908 clock overruns, 0 saturated
+2026-12-09T01:54:03.353138-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2921 clock overruns, 0 saturated
+2026-12-09T01:55:03.381142-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2932 clock overruns, 0 saturated
+2026-12-09T01:56:03.409516-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2941 clock overruns, 0 saturated
+2026-12-09T01:57:03.437563-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2946 clock overruns, 0 saturated
+2026-12-09T01:58:03.466830-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2954 clock overruns, 0 saturated
+2026-12-09T01:59:03.486159-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2959 clock overruns, 0 saturated
+2026-12-09T02:00:03.496372-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2970 clock overruns, 0 saturated
+2026-12-09T02:01:03.508930-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2977 clock overruns, 0 saturated
+2026-12-09T02:02:03.571073-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2990 clock overruns, 0 saturated
+2026-12-09T02:02:43.150558-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 32400 s, rss 2200 kB
+2026-12-09T02:02:43.150558-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 32400 s, last beat 0.5 s ago, rss 1376 kB, restarts 0
+2026-12-09T02:02:43.150558-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 2160 s, last beat 0.2 s ago, rss 1352 kB, restarts 1
+2026-12-09T02:02:43.150558-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 22320 s, last beat 0.5 s ago, rss 2264 kB, restarts 1
+2026-12-09T02:02:43.150558-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 12240 s, last beat 0.1 s ago, rss 1416 kB, restarts 1
+2026-12-09T02:03:03.584115-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 2998 clock overruns, 0 saturated
+2026-12-09T02:04:03.645577-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3002 clock overruns, 0 saturated
+2026-12-09T02:05:03.657100-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3005 clock overruns, 0 saturated
+2026-12-09T02:06:03.701764-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3011 clock overruns, 0 saturated
+2026-12-09T02:07:03.724203-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3016 clock overruns, 0 saturated
+2026-12-09T02:08:03.744440-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3021 clock overruns, 0 saturated
+2026-12-09T02:09:03.756792-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3023 clock overruns, 0 saturated
+2026-12-09T02:10:03.778915-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3027 clock overruns, 0 saturated
+2026-12-09T02:11:03.795714-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3031 clock overruns, 0 saturated
+2026-12-09T02:12:03.813462-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3040 clock overruns, 0 saturated
+2026-12-09T02:13:03.830993-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3048 clock overruns, 0 saturated
+2026-12-09T02:14:03.853373-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3053 clock overruns, 0 saturated
+2026-12-09T02:15:03.874810-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3057 clock overruns, 0 saturated
+2026-12-09T02:16:03.898660-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3060 clock overruns, 0 saturated
+2026-12-09T02:16:06.532508-07:00 raspberrypi bouquetd[32228]: scaled: INFO idle drift +5 g over 385 min, re-zeroed
+2026-12-09T02:17:03.923549-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3066 clock overruns, 0 saturated
+2026-12-09T02:18:03.948780-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3068 clock overruns, 0 saturated
+2026-12-09T02:19:03.975763-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3072 clock overruns, 0 saturated
+2026-12-09T02:20:04.007272-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3077 clock overruns, 0 saturated
+2026-12-09T02:21:04.019083-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3079 clock overruns, 0 saturated
+2026-12-09T02:22:04.029574-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3082 clock overruns, 0 saturated
+2026-12-09T02:23:04.042256-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3086 clock overruns, 0 saturated
+2026-12-09T02:24:04.103542-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3093 clock overruns, 0 saturated
+2026-12-09T02:25:04.119882-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3095 clock overruns, 0 saturated
+2026-12-09T02:26:04.135864-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3099 clock overruns, 0 saturated
+2026-12-09T02:26:43.498296-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 3600 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-09T02:27:04.152106-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3103 clock overruns, 0 saturated
+2026-12-09T02:28:04.259893-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3108 clock overruns, 0 saturated
+2026-12-09T02:29:04.281701-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3112 clock overruns, 0 saturated
+2026-12-09T02:30:04.341471-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3117 clock overruns, 0 saturated
+2026-12-09T02:31:04.376526-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3120 clock overruns, 0 saturated
+2026-12-09T02:32:04.406395-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3124 clock overruns, 0 saturated
+2026-12-09T02:33:04.436436-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3127 clock overruns, 0 saturated
+2026-12-09T02:34:04.451303-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3128 clock overruns, 0 saturated
+2026-12-09T02:35:04.459090-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3129 clock overruns, 0 saturated
+2026-12-09T02:36:04.462558-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3131 clock overruns, 0 saturated
+2026-12-09T02:37:04.530504-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3135 clock overruns, 0 saturated
+2026-12-09T02:38:04.551291-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3138 clock overruns, 0 saturated
+2026-12-09T02:39:04.572002-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3143 clock overruns, 0 saturated
+2026-12-09T02:40:04.590666-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3145 clock overruns, 0 saturated
+2026-12-09T02:41:04.611759-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3148 clock overruns, 0 saturated
+2026-12-09T02:42:04.618564-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3151 clock overruns, 0 saturated
+2026-12-09T02:43:04.623282-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3157 clock overruns, 0 saturated
+2026-12-09T02:44:04.680653-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3163 clock overruns, 0 saturated
+2026-12-09T02:45:04.692300-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3168 clock overruns, 0 saturated
+2026-12-09T02:46:04.706052-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3171 clock overruns, 0 saturated
+2026-12-09T02:47:04.719014-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3173 clock overruns, 0 saturated
+2026-12-09T02:48:04.733196-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3175 clock overruns, 0 saturated
+2026-12-09T02:49:04.736331-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3180 clock overruns, 0 saturated
+2026-12-09T02:50:04.753281-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3183 clock overruns, 0 saturated
+2026-12-09T02:51:04.770937-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3185 clock overruns, 0 saturated
+2026-12-09T02:52:04.837916-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3191 clock overruns, 0 saturated
+2026-12-09T02:53:04.904020-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3198 clock overruns, 0 saturated
+2026-12-09T02:54:04.920534-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3201 clock overruns, 0 saturated
+2026-12-09T02:55:04.937591-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3205 clock overruns, 0 saturated
+2026-12-09T02:56:05.000906-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3206 clock overruns, 0 saturated
+2026-12-09T02:57:05.054038-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3209 clock overruns, 0 saturated
+2026-12-09T02:58:05.107748-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3212 clock overruns, 0 saturated
+2026-12-09T02:59:05.148108-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3216 clock overruns, 0 saturated
+2026-12-09T03:00:05.166731-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3219 clock overruns, 0 saturated
+2026-12-09T03:01:05.185485-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3222 clock overruns, 0 saturated
+2026-12-09T03:02:05.202928-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3227 clock overruns, 0 saturated
+2026-12-09T03:02:43.184668-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 36000 s, rss 2200 kB
+2026-12-09T03:02:43.184668-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 36000 s, last beat 0.5 s ago, rss 1376 kB, restarts 0
+2026-12-09T03:02:43.186291-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 5760 s, last beat 0.3 s ago, rss 1352 kB, restarts 1
+2026-12-09T03:02:43.186291-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 25920 s, last beat 1.0 s ago, rss 2264 kB, restarts 1
+2026-12-09T03:02:43.186291-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 15840 s, last beat 0.0 s ago, rss 1416 kB, restarts 1
+2026-12-09T03:03:05.222919-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3234 clock overruns, 0 saturated
+2026-12-09T03:04:05.246868-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3243 clock overruns, 0 saturated
+2026-12-09T03:05:05.264820-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3250 clock overruns, 0 saturated
+2026-12-09T03:06:05.271211-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3256 clock overruns, 0 saturated
+2026-12-09T03:07:05.281294-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3267 clock overruns, 0 saturated
+2026-12-09T03:08:05.291615-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3274 clock overruns, 0 saturated
+2026-12-09T03:09:05.302796-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3285 clock overruns, 0 saturated
+2026-12-09T03:10:05.363743-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3294 clock overruns, 0 saturated
+2026-12-09T03:11:05.424196-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3305 clock overruns, 0 saturated
+2026-12-09T03:12:05.434097-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3313 clock overruns, 0 saturated
+2026-12-09T03:13:05.446033-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3322 clock overruns, 0 saturated
+2026-12-09T03:14:05.462643-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3333 clock overruns, 0 saturated
+2026-12-09T03:15:05.481234-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3344 clock overruns, 0 saturated
+2026-12-09T03:16:05.547117-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3354 clock overruns, 0 saturated
+2026-12-09T03:17:05.565167-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3362 clock overruns, 0 saturated
+2026-12-09T03:18:05.582441-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3370 clock overruns, 0 saturated
+2026-12-09T03:19:05.599400-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3379 clock overruns, 0 saturated
+2026-12-09T03:20:05.616262-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3388 clock overruns, 0 saturated
+2026-12-09T03:21:05.682186-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3401 clock overruns, 0 saturated
+2026-12-09T03:22:05.724457-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3408 clock overruns, 0 saturated
+2026-12-09T03:23:05.732795-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3416 clock overruns, 0 saturated
+2026-12-09T03:24:05.737526-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3432 clock overruns, 0 saturated
+2026-12-09T03:25:05.847363-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3441 clock overruns, 0 saturated
+2026-12-09T03:26:05.894266-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3453 clock overruns, 0 saturated
+2026-12-09T03:26:44.433163-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 7201 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-09T03:27:05.919514-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3464 clock overruns, 0 saturated
+2026-12-09T03:28:05.942285-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3472 clock overruns, 0 saturated
+2026-12-09T03:29:05.948692-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3488 clock overruns, 0 saturated
+2026-12-09T03:30:05.990478-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3498 clock overruns, 0 saturated
+2026-12-09T03:31:06.015973-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3508 clock overruns, 0 saturated
+2026-12-09T03:32:06.042855-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3521 clock overruns, 0 saturated
+2026-12-09T03:33:06.056117-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3533 clock overruns, 0 saturated
+2026-12-09T03:34:06.097256-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3550 clock overruns, 0 saturated
+2026-12-09T03:35:06.114903-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3564 clock overruns, 0 saturated
+2026-12-09T03:36:06.129561-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3576 clock overruns, 0 saturated
+2026-12-09T03:37:06.147197-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3588 clock overruns, 0 saturated
+2026-12-09T03:38:06.166126-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3597 clock overruns, 0 saturated
+2026-12-09T03:39:06.232010-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3607 clock overruns, 0 saturated
+2026-12-09T03:40:06.248889-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3622 clock overruns, 0 saturated
+2026-12-09T03:41:06.266467-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3633 clock overruns, 0 saturated
+2026-12-09T03:42:06.285957-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3643 clock overruns, 0 saturated
+2026-12-09T03:43:06.308843-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3662 clock overruns, 0 saturated
+2026-12-09T03:44:06.333404-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3669 clock overruns, 0 saturated
+2026-12-09T03:45:06.355088-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3681 clock overruns, 0 saturated
+2026-12-09T03:46:06.372959-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3690 clock overruns, 0 saturated
+2026-12-09T03:47:06.433608-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3697 clock overruns, 0 saturated
+2026-12-09T03:48:06.440300-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3709 clock overruns, 0 saturated
+2026-12-09T03:49:06.442685-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3719 clock overruns, 0 saturated
+2026-12-09T03:50:06.490527-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3730 clock overruns, 0 saturated
+2026-12-09T03:51:06.537529-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3740 clock overruns, 0 saturated
+2026-12-09T03:52:06.646331-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3755 clock overruns, 0 saturated
+2026-12-09T03:53:06.646931-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3763 clock overruns, 0 saturated
+2026-12-09T03:54:06.651131-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3768 clock overruns, 0 saturated
+2026-12-09T03:55:06.657280-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3777 clock overruns, 0 saturated
+2026-12-09T03:56:06.714807-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3787 clock overruns, 0 saturated
+2026-12-09T03:57:06.762104-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3800 clock overruns, 0 saturated
+2026-12-09T03:58:06.817017-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3809 clock overruns, 0 saturated
+2026-12-09T03:59:06.846578-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3818 clock overruns, 0 saturated
+2026-12-09T04:00:06.876809-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3830 clock overruns, 0 saturated
+2026-12-09T04:01:06.910202-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3836 clock overruns, 0 saturated
+2026-12-09T04:02:06.945454-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3845 clock overruns, 0 saturated
+2026-12-09T04:02:43.236049-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 39600 s, rss 2200 kB
+2026-12-09T04:02:43.236049-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 2301 up for 39600 s, last beat 0.9 s ago, rss 1376 kB, restarts 0
+2026-12-09T04:02:43.236049-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 9360 s, last beat 0.5 s ago, rss 1352 kB, restarts 1
+2026-12-09T04:02:43.236049-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 29520 s, last beat 0.3 s ago, rss 2264 kB, restarts 1
+2026-12-09T04:02:43.236049-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 19440 s, last beat 0.2 s ago, rss 1416 kB, restarts 1
+2026-12-09T04:03:06.982523-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3852 clock overruns, 0 saturated
+2026-12-09T04:04:07.023848-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3856 clock overruns, 0 saturated
+2026-12-09T04:05:07.055001-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3858 clock overruns, 0 saturated
+2026-12-09T04:06:07.094994-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3864 clock overruns, 0 saturated
+2026-12-09T04:07:07.127196-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3869 clock overruns, 0 saturated
+2026-12-09T04:08:07.146866-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3871 clock overruns, 0 saturated
+2026-12-09T04:09:07.163515-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3875 clock overruns, 0 saturated
+2026-12-09T04:10:07.234879-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3878 clock overruns, 0 saturated
+2026-12-09T04:11:07.258676-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3880 clock overruns, 0 saturated
+2026-12-09T04:12:07.277959-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3884 clock overruns, 0 saturated
+2026-12-09T04:13:07.294901-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3887 clock overruns, 0 saturated
+2026-12-09T04:14:07.312809-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3891 clock overruns, 0 saturated
+2026-12-09T04:14:42.997693-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logd pid 2301 killed by signal 9 (Killed)
+2026-12-09T04:14:42.997693-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logd: restart 1/5 in 100 ms
+2026-12-09T04:14:43.104088-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 started
+2026-12-09T04:14:43.105557-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 up
+2026-12-09T04:14:43.106017-07:00 raspberrypi bouquetd[120843]: logd: recovery: 30 records, 0 skipped, 0 bytes truncated, last seq 30
+2026-12-09T04:14:43.180872-07:00 raspberrypi bouquetd[120843]: logd: up: boot 19, listening on /run/bouquet/logd.sock
+2026-12-09T04:15:07.332226-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3892 clock overruns, 0 saturated
+2026-12-09T04:16:07.351299-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3896 clock overruns, 0 saturated
+2026-12-09T04:17:07.357239-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3899 clock overruns, 0 saturated
+2026-12-09T04:18:07.393143-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3905 clock overruns, 0 saturated
+2026-12-09T04:19:07.407254-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3908 clock overruns, 0 saturated
+2026-12-09T04:20:07.410045-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3912 clock overruns, 0 saturated
+2026-12-09T04:21:07.419866-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3918 clock overruns, 0 saturated
+2026-12-09T04:22:07.419094-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3921 clock overruns, 0 saturated
+2026-12-09T04:23:07.426659-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3924 clock overruns, 0 saturated
+2026-12-09T04:24:07.435467-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3926 clock overruns, 0 saturated
+2026-12-09T04:25:07.446047-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3931 clock overruns, 0 saturated
+2026-12-09T04:26:07.507453-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3937 clock overruns, 0 saturated
+2026-12-09T04:26:45.360103-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 10802 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-09T04:27:07.521984-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3938 clock overruns, 0 saturated
+2026-12-09T04:28:07.539252-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3940 clock overruns, 0 saturated
+2026-12-09T04:29:07.557250-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3946 clock overruns, 0 saturated
+2026-12-09T04:30:07.573358-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3951 clock overruns, 0 saturated
+2026-12-09T04:31:07.576264-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3962 clock overruns, 0 saturated
+2026-12-09T04:32:07.585462-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3964 clock overruns, 0 saturated
+2026-12-09T04:33:07.588583-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3970 clock overruns, 0 saturated
+2026-12-09T04:34:07.696523-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3977 clock overruns, 0 saturated
+2026-12-09T04:35:07.801183-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3981 clock overruns, 0 saturated
+2026-12-09T04:36:07.864426-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3985 clock overruns, 0 saturated
+2026-12-09T04:37:07.883761-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3992 clock overruns, 0 saturated
+2026-12-09T04:38:07.901521-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 3997 clock overruns, 0 saturated
+2026-12-09T04:39:07.916023-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4002 clock overruns, 0 saturated
+2026-12-09T04:40:07.933964-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4007 clock overruns, 0 saturated
+2026-12-09T04:41:07.953658-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4010 clock overruns, 0 saturated
+2026-12-09T04:42:07.974285-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4014 clock overruns, 0 saturated
+2026-12-09T04:43:07.997291-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4021 clock overruns, 0 saturated
+2026-12-09T04:44:08.021015-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4029 clock overruns, 0 saturated
+2026-12-09T04:45:08.042430-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4031 clock overruns, 0 saturated
+2026-12-09T04:46:08.067947-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4039 clock overruns, 0 saturated
+2026-12-09T04:47:08.093155-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4041 clock overruns, 0 saturated
+2026-12-09T04:48:08.121587-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4046 clock overruns, 0 saturated
+2026-12-09T04:49:08.130563-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4052 clock overruns, 0 saturated
+2026-12-09T04:50:08.140581-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4054 clock overruns, 0 saturated
+2026-12-09T04:51:08.203705-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4058 clock overruns, 0 saturated
+2026-12-09T04:52:08.243074-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4061 clock overruns, 0 saturated
+2026-12-09T04:53:08.261403-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4065 clock overruns, 0 saturated
+2026-12-09T04:54:08.272247-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4071 clock overruns, 0 saturated
+2026-12-09T04:55:08.283956-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4080 clock overruns, 0 saturated
+2026-12-09T04:56:08.283081-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4084 clock overruns, 0 saturated
+2026-12-09T04:57:08.370457-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4088 clock overruns, 0 saturated
+2026-12-09T04:58:08.386213-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4096 clock overruns, 0 saturated
+2026-12-09T04:59:08.406909-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4099 clock overruns, 0 saturated
+2026-12-09T05:00:08.412636-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4103 clock overruns, 0 saturated
+2026-12-09T05:01:08.443494-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4109 clock overruns, 0 saturated
+2026-12-09T05:02:08.461571-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4114 clock overruns, 0 saturated
+2026-12-09T05:02:43.238782-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 43200 s, rss 2200 kB
+2026-12-09T05:02:43.240349-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 120843 up for 2880 s, last beat 0.8 s ago, rss 1440 kB, restarts 1
+2026-12-09T05:02:43.240349-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 12960 s, last beat 0.5 s ago, rss 1352 kB, restarts 1
+2026-12-09T05:02:43.240349-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 33120 s, last beat 0.8 s ago, rss 2264 kB, restarts 1
+2026-12-09T05:02:43.240349-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 23040 s, last beat 0.1 s ago, rss 1416 kB, restarts 1
+2026-12-09T05:03:08.477260-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4123 clock overruns, 0 saturated
+2026-12-09T05:04:08.486680-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4127 clock overruns, 0 saturated
+2026-12-09T05:05:08.518041-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4138 clock overruns, 0 saturated
+2026-12-09T05:06:08.538379-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4147 clock overruns, 0 saturated
+2026-12-09T05:07:08.561443-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4155 clock overruns, 0 saturated
+2026-12-09T05:08:08.580875-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4165 clock overruns, 0 saturated
+2026-12-09T05:09:08.591493-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4174 clock overruns, 0 saturated
+2026-12-09T05:10:08.626551-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4189 clock overruns, 0 saturated
+2026-12-09T05:11:08.646846-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4197 clock overruns, 0 saturated
+2026-12-09T05:12:08.651541-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4210 clock overruns, 0 saturated
+2026-12-09T05:13:08.661140-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4222 clock overruns, 0 saturated
+2026-12-09T05:14:08.670095-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4230 clock overruns, 0 saturated
+2026-12-09T05:15:08.680762-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4237 clock overruns, 0 saturated
+2026-12-09T05:16:08.690038-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4242 clock overruns, 0 saturated
+2026-12-09T05:17:08.749343-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4249 clock overruns, 0 saturated
+2026-12-09T05:18:08.808386-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4264 clock overruns, 0 saturated
+2026-12-09T05:19:08.812318-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4278 clock overruns, 0 saturated
+2026-12-09T05:20:08.881378-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4284 clock overruns, 0 saturated
+2026-12-09T05:21:08.903779-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4294 clock overruns, 0 saturated
+2026-12-09T05:22:08.908544-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4308 clock overruns, 0 saturated
+2026-12-09T05:23:08.942618-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4316 clock overruns, 0 saturated
+2026-12-09T05:24:08.969966-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4321 clock overruns, 0 saturated
+2026-12-09T05:25:08.993962-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4335 clock overruns, 0 saturated
+2026-12-09T05:26:09.017170-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4341 clock overruns, 0 saturated
+2026-12-09T05:26:46.291447-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 14403 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-09T05:27:09.038321-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4350 clock overruns, 0 saturated
+2026-12-09T05:28:09.055751-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4363 clock overruns, 0 saturated
+2026-12-09T05:29:09.071873-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4373 clock overruns, 0 saturated
+2026-12-09T05:30:09.080024-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4383 clock overruns, 0 saturated
+2026-12-09T05:31:09.108771-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4391 clock overruns, 0 saturated
+2026-12-09T05:32:09.129130-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4402 clock overruns, 0 saturated
+2026-12-09T05:33:09.148043-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4413 clock overruns, 0 saturated
+2026-12-09T05:34:09.159551-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4421 clock overruns, 0 saturated
+2026-12-09T05:35:09.161515-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4428 clock overruns, 0 saturated
+2026-12-09T05:36:09.213420-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4438 clock overruns, 0 saturated
+2026-12-09T05:37:09.234923-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4451 clock overruns, 0 saturated
+2026-12-09T05:38:09.256411-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4455 clock overruns, 0 saturated
+2026-12-09T05:39:09.273745-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4464 clock overruns, 0 saturated
+2026-12-09T05:40:09.280744-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4471 clock overruns, 0 saturated
+2026-12-09T05:41:09.333512-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4478 clock overruns, 0 saturated
+2026-12-09T05:42:09.354130-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4493 clock overruns, 0 saturated
+2026-12-09T05:43:09.373405-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4503 clock overruns, 0 saturated
+2026-12-09T05:44:09.392351-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4509 clock overruns, 0 saturated
+2026-12-09T05:45:09.410313-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4512 clock overruns, 0 saturated
+2026-12-09T05:46:09.436366-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4523 clock overruns, 0 saturated
+2026-12-09T05:47:09.470191-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4531 clock overruns, 0 saturated
+2026-12-09T05:48:09.511189-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4552 clock overruns, 0 saturated
+2026-12-09T05:49:09.545927-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4569 clock overruns, 0 saturated
+2026-12-09T05:50:09.570599-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4574 clock overruns, 0 saturated
+2026-12-09T05:51:09.599299-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4582 clock overruns, 0 saturated
+2026-12-09T05:52:09.613142-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4592 clock overruns, 0 saturated
+2026-12-09T05:53:09.640896-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4602 clock overruns, 0 saturated
+2026-12-09T05:54:09.657774-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4614 clock overruns, 0 saturated
+2026-12-09T05:55:09.676603-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4627 clock overruns, 0 saturated
+2026-12-09T05:56:09.698670-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4638 clock overruns, 0 saturated
+2026-12-09T05:57:09.705828-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4646 clock overruns, 0 saturated
+2026-12-09T05:58:09.738138-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4654 clock overruns, 0 saturated
+2026-12-09T05:59:09.740208-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4670 clock overruns, 0 saturated
+2026-12-09T06:00:09.778736-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4680 clock overruns, 0 saturated
+2026-12-09T06:01:09.795475-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4691 clock overruns, 0 saturated
+2026-12-09T06:02:09.801855-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4701 clock overruns, 0 saturated
+2026-12-09T06:02:43.279944-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 46800 s, rss 2200 kB
+2026-12-09T06:02:43.281370-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 120843 up for 6480 s, last beat 0.0 s ago, rss 1440 kB, restarts 1
+2026-12-09T06:02:43.281370-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 16560 s, last beat 0.7 s ago, rss 1352 kB, restarts 1
+2026-12-09T06:02:43.281370-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 36720 s, last beat 0.4 s ago, rss 2264 kB, restarts 1
+2026-12-09T06:02:43.281370-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 26640 s, last beat 0.3 s ago, rss 1416 kB, restarts 1
+2026-12-09T06:03:09.850779-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4709 clock overruns, 0 saturated
+2026-12-09T06:04:09.873286-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4713 clock overruns, 0 saturated
+2026-12-09T06:05:09.896312-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4717 clock overruns, 0 saturated
+2026-12-09T06:06:09.920219-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4719 clock overruns, 0 saturated
+2026-12-09T06:07:09.945029-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4723 clock overruns, 0 saturated
+2026-12-09T06:08:09.970897-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4725 clock overruns, 0 saturated
+2026-12-09T06:09:09.993215-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4727 clock overruns, 0 saturated
+2026-12-09T06:10:10.020370-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4730 clock overruns, 0 saturated
+2026-12-09T06:11:10.042893-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4735 clock overruns, 0 saturated
+2026-12-09T06:12:10.044360-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4737 clock overruns, 0 saturated
+2026-12-09T06:13:10.082998-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4742 clock overruns, 0 saturated
+2026-12-09T06:14:10.112043-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4746 clock overruns, 0 saturated
+2026-12-09T06:15:10.113724-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4749 clock overruns, 0 saturated
+2026-12-09T06:16:10.166090-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4751 clock overruns, 0 saturated
+2026-12-09T06:17:10.183933-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4754 clock overruns, 0 saturated
+2026-12-09T06:18:10.188844-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4757 clock overruns, 0 saturated
+2026-12-09T06:19:10.218337-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4760 clock overruns, 0 saturated
+2026-12-09T06:20:10.224010-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4762 clock overruns, 0 saturated
+2026-12-09T06:21:10.250585-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4763 clock overruns, 0 saturated
+2026-12-09T06:22:10.267311-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4769 clock overruns, 0 saturated
+2026-12-09T06:23:10.285609-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4775 clock overruns, 0 saturated
+2026-12-09T06:24:10.304809-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4783 clock overruns, 0 saturated
+2026-12-09T06:25:10.324998-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4790 clock overruns, 0 saturated
+2026-12-09T06:26:10.345379-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4797 clock overruns, 0 saturated
+2026-12-09T06:26:47.163288-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 18004 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-09T06:27:10.363458-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4801 clock overruns, 0 saturated
+2026-12-09T06:28:10.364803-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4803 clock overruns, 0 saturated
+2026-12-09T06:29:10.407466-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4808 clock overruns, 0 saturated
+2026-12-09T06:30:10.419511-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4814 clock overruns, 0 saturated
+2026-12-09T06:31:10.425391-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4818 clock overruns, 0 saturated
+2026-12-09T06:32:10.479109-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4825 clock overruns, 0 saturated
+2026-12-09T06:33:10.504619-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4834 clock overruns, 0 saturated
+2026-12-09T06:34:10.531200-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4842 clock overruns, 0 saturated
+2026-12-09T06:35:10.556982-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4848 clock overruns, 0 saturated
+2026-12-09T06:36:10.586754-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4852 clock overruns, 0 saturated
+2026-12-09T06:37:10.614692-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4857 clock overruns, 0 saturated
+2026-12-09T06:38:10.632089-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4861 clock overruns, 0 saturated
+2026-12-09T06:39:10.631106-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4867 clock overruns, 0 saturated
+2026-12-09T06:40:10.676947-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4870 clock overruns, 0 saturated
+2026-12-09T06:41:10.699898-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4872 clock overruns, 0 saturated
+2026-12-09T06:42:10.718473-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4877 clock overruns, 0 saturated
+2026-12-09T06:43:10.740168-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4879 clock overruns, 0 saturated
+2026-12-09T06:44:10.748045-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4883 clock overruns, 0 saturated
+2026-12-09T06:45:10.782888-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4886 clock overruns, 0 saturated
+2026-12-09T06:46:10.800143-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4889 clock overruns, 0 saturated
+2026-12-09T06:47:10.814227-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4893 clock overruns, 0 saturated
+2026-12-09T06:48:10.830159-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4899 clock overruns, 0 saturated
+2026-12-09T06:49:10.845597-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4903 clock overruns, 0 saturated
+2026-12-09T06:50:10.861908-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4904 clock overruns, 0 saturated
+2026-12-09T06:51:10.882132-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4908 clock overruns, 0 saturated
+2026-12-09T06:52:10.901100-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4915 clock overruns, 0 saturated
+2026-12-09T06:53:10.921174-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4917 clock overruns, 0 saturated
+2026-12-09T06:54:10.942630-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4921 clock overruns, 0 saturated
+2026-12-09T06:55:10.963860-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4929 clock overruns, 0 saturated
+2026-12-09T06:56:10.988692-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4937 clock overruns, 0 saturated
+2026-12-09T06:57:11.013192-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4939 clock overruns, 0 saturated
+2026-12-09T06:58:11.039006-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4945 clock overruns, 0 saturated
+2026-12-09T06:59:11.064441-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4947 clock overruns, 0 saturated
+2026-12-09T07:00:11.088488-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4952 clock overruns, 0 saturated
+2026-12-09T07:01:11.094147-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4954 clock overruns, 0 saturated
+2026-12-09T07:02:11.136792-07:00 raspberrypi bouquetd[32228]: scaled: WARN discarded samples: 4958 clock overruns, 0 saturated
+2026-12-09T07:02:43.301929-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: bouquetd pid 2300 up for 50400 s, rss 2200 kB
+2026-12-09T07:02:43.301929-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logd pid 120843 up for 10080 s, last beat 0.0 s ago, rss 1440 kB, restarts 1
+2026-12-09T07:02:43.301929-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: logicd pid 91199 up for 20160 s, last beat 0.7 s ago, rss 1352 kB, restarts 1
+2026-12-09T07:02:43.301929-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: scaled pid 32228 up for 40320 s, last beat 0.2 s ago, rss 2264 kB, restarts 1
+2026-12-09T07:02:43.301929-07:00 raspberrypi bouquetd[2300]: INFO supervisor: heartbeat: pird pid 61676 up for 30240 s, last beat 0.3 s ago, rss 1416 kB, restarts 1
+2026-12-09T07:02:44.368515-07:00 raspberrypi bouquetd[2300]: INFO supervisor: signal 15, stopping
+2026-12-09T07:02:44.370728-07:00 raspberrypi bouquetd[2300]: INFO supervisor: stopping pird pid 61676
+2026-12-09T07:02:44.370398-07:00 raspberrypi systemd[1]: Stopping bouquetd.service - Bouquet box supervisor (bouquetd)...
+2026-12-09T07:02:44.373127-07:00 raspberrypi bouquetd[61676]: pird: INFO Terminated, exiting
+2026-12-09T07:02:44.374072-07:00 raspberrypi bouquetd[91199]: logicd: sensor 0 faulted (reason 1): takes in its window end UNKNOWN
+2026-12-09T07:02:44.375646-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 stopped (exited with code 0)
+2026-12-09T07:02:44.375646-07:00 raspberrypi bouquetd[2300]: INFO supervisor: stopping scaled pid 32228
+2026-12-09T07:02:44.376415-07:00 raspberrypi bouquetd[32228]: scaled: INFO Terminated, exiting
+2026-12-09T07:02:44.377349-07:00 raspberrypi bouquetd[91199]: logicd: sensor 1 faulted (reason 1): takes in its window end UNKNOWN
+2026-12-09T07:02:44.377677-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 stopped (exited with code 0)
+2026-12-09T07:02:44.377677-07:00 raspberrypi bouquetd[2300]: INFO supervisor: stopping logicd pid 91199
+2026-12-09T07:02:44.378293-07:00 raspberrypi bouquetd[91199]: logicd: signal 15: shutting down
+2026-12-09T07:02:44.378648-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 stopped (exited with code 0)
+2026-12-09T07:02:44.378648-07:00 raspberrypi bouquetd[2300]: INFO supervisor: stopping logd pid 120843
+2026-12-09T07:02:44.416379-07:00 raspberrypi bouquetd[120843]: logd: latency: store SENSOR_FAULT seq 31 event->written 45.704 ms
+2026-12-09T07:02:44.416379-07:00 raspberrypi bouquetd[120843]: logd: latency: store SENSOR_FAULT seq 32 event->written 44.359 ms
+2026-12-09T07:02:44.416379-07:00 raspberrypi bouquetd[120843]: logd: signal 15: shutting down
+2026-12-09T07:02:44.484957-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 stopped (exited with code 0)
+2026-12-09T07:02:44.490013-07:00 raspberrypi systemd[1]: bouquetd.service: Deactivated successfully.
+2026-12-09T07:02:44.491236-07:00 raspberrypi systemd[1]: Stopped bouquetd.service - Bouquet box supervisor (bouquetd).
+2026-12-09T07:02:44.493681-07:00 raspberrypi systemd[1]: bouquetd.service: Consumed 2min 50.035s CPU time.

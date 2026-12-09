@@ -1,0 +1,7 @@
+wall_s	decision	grams	phase	alignment
+1796774970	PAID	205	idle	expected #1, correct
+1796775153	UNPAID	205	idle	expected #2, correct
+1796775213	PAID	205	idle	expected #3, correct
+1796778347	PAID	206	loaded	expected #4, correct
+1796778527	UNPAID	205	loaded	expected #5, correct
+1796778587	PAID	205	loaded	expected #6, correct

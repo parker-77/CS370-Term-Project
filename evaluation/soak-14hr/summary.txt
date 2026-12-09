@@ -1,0 +1,177 @@
+PASS  ready 0 s after start (limit 60 s)
+        9: 2026-12-08T17:02:42.588515-07:00 raspberrypi bouquetd[2300]: INFO supervisor: ready
+PASS  bouquetd pid 2300 ran the whole 50400 s; systemd never restarted it (NRestarts 0)
+PASS  scaled pid 2303 killed -> restarted as pid 32228 and up
+        268: 2026-12-08T19:50:42.876922-07:00 raspberrypi bouquetd[2300]: WARN supervisor: scaled pid 2303 killed by signal 9 (Killed)
+        269: 2026-12-08T19:50:42.876922-07:00 raspberrypi bouquetd[2300]: WARN supervisor: scaled: restart 1/5 in 100 ms
+        270: 2026-12-08T19:50:42.977619-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 started
+        274: 2026-12-08T19:50:42.985721-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 up
+PASS  logicd marked scaled (sensor 1) faulted while down, healthy after
+        267: 2026-12-08T19:50:42.875558-07:00 raspberrypi bouquetd[2302]: logicd: sensor 1 faulted (reason 1): takes in its window end UNKNOWN
+        279: 2026-12-08T19:50:45.001980-07:00 raspberrypi bouquetd[2302]: logicd: sensor 1 healthy
+PASS  scaled picked up from its saved baseline after the restart
+        272: 2026-12-08T19:50:42.983241-07:00 raspberrypi bouquetd[32228]: scaled: INFO saved baseline 204 g
+        277: 2026-12-08T19:50:44.999916-07:00 raspberrypi bouquetd[32228]: scaled: INFO no change while scaled was down
+        278: 2026-12-08T19:50:44.999916-07:00 raspberrypi bouquetd[32228]: scaled: INFO sensor checked, sending SENSOR_OK
+PASS  pird pid 2304 killed -> restarted as pid 61676 and up
+        468: 2026-12-08T22:38:42.611223-07:00 raspberrypi bouquetd[2300]: WARN supervisor: pird pid 2304 killed by signal 9 (Killed)
+        469: 2026-12-08T22:38:42.611223-07:00 raspberrypi bouquetd[2300]: WARN supervisor: pird: restart 1/5 in 100 ms
+        470: 2026-12-08T22:38:42.713825-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 started
+        475: 2026-12-08T22:38:42.725142-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 up
+PASS  logicd marked pird (sensor 0) faulted while down, healthy after
+        467: 2026-12-08T22:38:42.609509-07:00 raspberrypi bouquetd[2302]: logicd: sensor 0 faulted (reason 1): takes in its window end UNKNOWN
+        476: 2026-12-08T22:38:42.725396-07:00 raspberrypi bouquetd[2302]: logicd: sensor 0 healthy
+PASS  pird sent SENSOR_OK again after the restart
+        473: 2026-12-08T22:38:42.724103-07:00 raspberrypi bouquetd[61676]: pird: INFO sensor checked, sending SENSOR_OK
+PASS  no lost sensor messages, logd write/sync errors or OFFLINE children
+PASS  timestamped startup at 2026-12-08T17:02:42.589342-07:00
+        2026-12-08T17:02:42.589342-07:00 raspberrypi bouquetd[2300]: INFO supervisor: startup: ready 0.0 s after start, wall 2026-12-08 17:02:42 -0700; logd pid 2301 up, logicd pid 2302 up, scaled pid 2303 starting, pird pid 2304 starting
+PASS  bouquetd heartbeat: 15 lines, longest gap 3601 s (limit 3660 s) from startup to stop
+FAIL  logicd heartbeat: 13 lines, longest gap 5037 s (limit 3660 s)
+PASS  every heartbeat reports every process alive with its RSS
+note  2 heartbeat line(s) caught a child starting or restarting (startup, the injected kills)
+PASS  CPU load phases: 7 idle, 7 loaded, each as intended (loaded >= 90% busy, idle < 25%)
+PASS  latency: every stored record was timed (no 'samples not timed')
+PASS  latency: detect samples under both idle and loaded CPU
+PASS  latency: store samples under both idle and loaded CPU
+PASS  the core stopped cleanly (systemd Result=success)
+PASS  children stopped with exit 0: sensors, then logicd, then logd
+        1061: 2026-12-09T07:02:44.375646-07:00 raspberrypi bouquetd[2300]: INFO supervisor: pird pid 61676 stopped (exited with code 0)
+        1065: 2026-12-09T07:02:44.377677-07:00 raspberrypi bouquetd[2300]: INFO supervisor: scaled pid 32228 stopped (exited with code 0)
+        1068: 2026-12-09T07:02:44.378648-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 stopped (exited with code 0)
+        1073: 2026-12-09T07:02:44.484957-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 stopped (exited with code 0)
+PASS  raw log saved: 1 segment(s) + boot.state, sha256 identical to /var/lib/bouquet
+PASS  decoded events.txt, events.json and log-health.json from raw/
+PASS  logd records: SENSOR_FAULT after the scaled kill, then SENSOR_OK from sensor 1
+        1796784642	SENSOR_FAULT	1
+        1796784644	SENSOR_OK	1
+PASS  logd records: SENSOR_FAULT after the pird kill, then SENSOR_OK from sensor 0
+        1796794722	SENSOR_FAULT	1
+        1796794722	SENSOR_OK	0
+PASS  logicd pid 2302 killed -> restarted as pid 91199 and up
+        665: 2026-12-09T01:26:42.517466-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logicd pid 2302 killed by signal 9 (Killed)
+        666: 2026-12-09T01:26:42.517466-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logicd: restart 1/5 in 100 ms
+        667: 2026-12-09T01:26:42.619284-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 started
+        669: 2026-12-09T01:26:42.623474-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logicd pid 91199 up
+PASS  logd kept running while logicd was down
+PASS  pird reconnected to the new logicd
+        674: 2026-12-09T01:26:43.784617-07:00 raspberrypi bouquetd[61676]: pird: INFO connected to logicd at /run/bouquet/logicd.sock
+PASS  scaled reconnected to the new logicd
+        672: 2026-12-09T01:26:43.678973-07:00 raspberrypi bouquetd[32228]: scaled: INFO connected to logicd at /run/bouquet/logicd.sock
+PASS  the new logicd accepted sensor 0 as healthy
+        675: 2026-12-09T01:26:43.785984-07:00 raspberrypi bouquetd[91199]: logicd: sensor 0 healthy
+PASS  the new logicd accepted sensor 1 as healthy
+        673: 2026-12-09T01:26:43.680565-07:00 raspberrypi bouquetd[91199]: logicd: sensor 1 healthy
+PASS  logd recorded SENSOR_OK from sensor 0 within 120 s (nothing dropped before logd's HELLO_ACK)
+        1796804803	SENSOR_OK	0
+PASS  logd recorded SENSOR_OK from sensor 1 within 120 s (nothing dropped before logd's HELLO_ACK)
+        1796804803	SENSOR_OK	1
+PASS  logd pid 2301 killed -> restarted as pid 120843 and up
+        864: 2026-12-09T04:14:42.997693-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logd pid 2301 killed by signal 9 (Killed)
+        865: 2026-12-09T04:14:42.997693-07:00 raspberrypi bouquetd[2300]: WARN supervisor: logd: restart 1/5 in 100 ms
+        866: 2026-12-09T04:14:43.104088-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 started
+        867: 2026-12-09T04:14:43.105557-07:00 raspberrypi bouquetd[2300]: INFO supervisor: logd pid 120843 up
+PASS  the new logd scanned the log: nothing skipped or truncated
+        868: 2026-12-09T04:14:43.106017-07:00 raspberrypi bouquetd[120843]: logd: recovery: 30 records, 0 skipped, 0 bytes truncated, last seq 30
+PASS  logicd kept running while logd was down
+PASS  logd wrote a RECOVERY record (0 skipped) after its restart
+        1796814883	RECOVERY	0
+PASS  no events lost while logd was down (logicd events dropped 0 before and after)
+        2026-12-09T03:26:44.433163-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 7201 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+        2026-12-09T04:26:45.360103-07:00 raspberrypi bouquetd[91199]: logicd: heartbeat: up 10802 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+PASS  accuracy: 6/6 staged trials (PAID UNPAID PAID PAID UNPAID PAID) logged correctly, in order; 0 extra decision(s)
+PASS  the log's last record is SHUTDOWN (34 records decoded)
+PASS  raw log: 0 damaged records
+PASS  raw log: no gaps after startup
+note  expected startup gap ignored: 1 event(s) sent before logd was listening
+PASS  no zombie children in any sample
+PASS  fd count flat for every process
+PASS  CPU: every sample of a running process has its cpu_ticks
+PASS  RSS flat (fitted growth <= 64 kB) over all 5 lifetime(s) of >= 6 h
+PASS  plots written: /home/thekrusykrab/CS370-Term-Project/soak48/plots/{rss,cpu,latency}.svg
+PASS  the box is back in service
+
+process   fds@start   fds@end rss_kb@start  rss_kb@end bytes_written
+bouquetd          8         8        2200        2200       126976
+logd              9         9        1376        1440         4096
+logicd            9         9        1360        1352            0
+scaled            8         8        2264        2264         8192
+pird              7         7        1408        1416            0
+
+logd write rate: 0.01 MB/day (4096 bytes over 14.0 h) (budget 33 MB/day, Design.md evaluation #9)
+
+footprint per process (RSS median and CPU at steady state: >= 600 s into a pid's life;
+CPU in % of one core, mean and p95 per phase; RSS min/max over the whole soak):
+process    pids rss_med_kB   rss_min   rss_max   cpu%idle    p95idle   cpu%load    p95load   cpu%all
+bouquetd      1       2200      2200      2200       0.03       0.03       0.03       0.05      0.03
+logd          2       1376      1376      1440       0.01       0.02       0.01       0.03      0.01
+logicd        2       1364      1352      1364       0.01       0.02       0.01       0.03      0.01
+scaled        2       2264      2264      2264       0.26       0.28       0.30       0.32      0.28
+pird          2       1416      1408      1416       0.01       0.02       0.01       0.03      0.01
+
+RSS trend per lifetime (least-squares fit over steady samples; a leak is > 64 kB
+over a lifetime of >= 6 h):
+lifetime                 hours steady_n  rss_first   rss_last     fit_kB  verdict (fit kB/day)
+bouquetd pid 2300        14.00      831       2200       2200        0.0  flat (0.0)
+logd pid 2301            11.18      662       1376       1376        0.0  flat (0.0)
+logicd pid 2302           8.38      494       1364       1364        0.0  flat (0.0)
+scaled pid 2303           2.78      158       2264       2264        0.0  not judged (< 6 h) (0.0)
+pird pid 2304             5.58      326       1408       1408        0.0  not judged (< 6 h) (0.0)
+scaled pid 32228         11.20      663       2264       2264        0.0  flat (0.0)
+pird pid 61676            8.40      495       1416       1416        0.0  flat (0.0)
+logicd pid 91199          5.60      327       1352       1352        0.0  not judged (< 6 h) (0.0)
+logd pid 120843           2.80      159       1440       1440        0.0  not judged (< 6 h) (0.0)
+
+RSS from the heartbeat log (every 3600 s):
+process   rss_kb@first  rss_kb@last
+bouquetd          2200         2200
+logd              1312         1440
+logicd            1360         1352
+scaled            1424         2264
+pird               624         1416
+
+logicd's counts at its last heartbeat: up 18004 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 0 (0 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+
+latency in ms by CPU phase (detect: sensor event -> logicd; store: event -> logd write();
+durable: logd recv -> fdatasync; detect-pird includes pird's debounce hold,
+detect-scaled starts after the scale's steady hold):
+metric         phase      n       min       p50       p90       p99       max
+detect-pird    idle       2    50.394    50.394    50.405       n/a    50.405
+detect-pird    loaded     2    50.363    50.363    50.365       n/a    50.365
+detect-scaled  idle       6     0.141     0.177     0.189       n/a     0.189
+detect-scaled  loaded     6     0.156     0.183     2.800       n/a     2.800
+durable        idle       3    30.106    31.038   138.519       n/a   138.519
+durable        loaded     3    28.833    40.994    86.611       n/a    86.611
+store          idle      13    80.665   200.606   200.763       n/a   201.014
+store          loaded    10    41.294   199.874   203.352       n/a   218.911
+
+CPU phases (start end kind busy%):
+  1796774562	1796778162	idle	4.3
+  1796778162	1796781762	loaded	99.9
+  1796781762	1796785362	idle	4.3
+  1796785362	1796788963	loaded	99.9
+  1796788963	1796792562	idle	4.3
+  1796792562	1796796162	loaded	99.9
+  1796796162	1796799762	idle	4.2
+  1796799762	1796803362	loaded	99.9
+  1796803362	1796806962	idle	4.2
+  1796806962	1796810562	loaded	99.8
+  1796810562	1796814162	idle	4.2
+  1796814162	1796817762	loaded	99.9
+  1796817762	1796821362	idle	4.2
+  1796821362	1796824964	loaded	99.9
+
+verdict accuracy: staged trials (PAID UNPAID PAID PAID UNPAID PAID) aligned with the logged decisions by order (trials.txt):
+expected \ logged   PAID  UNPAID  UNKNOWN  DONATION  missed
+PAID (4)               4       0        0         0       0
+UNPAID (2)             0       2        0         0       0
+extra (no trial)       0       0        0         0       -
+
+faults injected (what the system did, with log excerpts: faults-report.md):
+  wall	epoch	name	pid	log_line
+  2026-12-08 19:50:42	1796784642	scaled	2303	266
+  2026-12-08 22:38:42	1796794722	pird	2304	466
+  2026-12-09 01:26:42	1796804802	logicd	2302	664
+  2026-12-09 04:14:42	1796814882	logd	2301	863
+
+1 check(s) failed; 50400 s soak, evidence in /home/thekrusykrab/CS370-Term-Project/soak48

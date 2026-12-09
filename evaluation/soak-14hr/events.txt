@@ -1,0 +1,35 @@
+TIME                AGE      BOOT  SEQ    TYPE          DETAIL
+2026-12-08 17:02:45 14h00m   19    0      GAP           1 log events lost (sequence gap)  !
+2026-12-08 17:02:45 14h00m   19    2      SENSOR_OK     scale OK
+2026-12-08 17:09:30 13h53m   19    3      WEIGHT_DELTA  weight removed 205 g
+2026-12-08 17:09:30 13h53m   19    4      DEPOSIT       deposit
+2026-12-08 17:09:30 13h53m   19    5      PAID          PAID: 205 g taken, matched to a deposit
+2026-12-08 17:10:32 13h52m   19    6      WEIGHT_DELTA  weight added 205 g
+2026-12-08 17:11:03 13h51m   19    7      WEIGHT_DELTA  weight removed 205 g
+2026-12-08 17:12:33 13h50m   19    8      UNPAID        UNPAID: 205 g taken, no deposit in the window  !
+2026-12-08 17:12:47 13h49m   19    9      WEIGHT_DELTA  weight added 205 g
+2026-12-08 17:13:32 13h49m   19    10     WEIGHT_DELTA  weight removed 205 g
+2026-12-08 17:13:33 13h49m   19    11     DEPOSIT       deposit
+2026-12-08 17:13:33 13h49m   19    12     PAID          PAID: 205 g taken, matched to a deposit
+2026-12-08 17:14:02 13h48m   19    13     WEIGHT_DELTA  weight added 205 g
+2026-12-08 18:05:47 12h56m   19    14     DEPOSIT       deposit
+2026-12-08 18:05:47 12h56m   19    15     WEIGHT_DELTA  weight removed 206 g
+2026-12-08 18:05:47 12h56m   19    16     PAID          PAID: 206 g taken, matched to a deposit
+2026-12-08 18:06:17 12h56m   19    17     WEIGHT_DELTA  weight added 205 g
+2026-12-08 18:07:17 12h55m   19    18     WEIGHT_DELTA  weight removed 205 g
+2026-12-08 18:08:47 12h53m   19    19     UNPAID        UNPAID: 205 g taken, no deposit in the window  !
+2026-12-08 18:09:02 12h53m   19    20     WEIGHT_DELTA  weight added 205 g
+2026-12-08 18:09:47 12h52m   19    21     DEPOSIT       deposit
+2026-12-08 18:09:47 12h52m   19    22     WEIGHT_DELTA  weight removed 205 g
+2026-12-08 18:09:47 12h52m   19    23     PAID          PAID: 205 g taken, matched to a deposit
+2026-12-08 18:10:17 12h52m   19    24     WEIGHT_DELTA  weight added 205 g
+2026-12-08 19:50:42 11h12m   19    25     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-08 19:50:44 11h12m   19    26     SENSOR_OK     scale OK
+2026-12-08 22:38:42 8h24m    19    27     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-08 22:38:42 8h24m    19    28     SENSOR_OK     pir OK
+2026-12-09 01:26:43 5h36m    19    29     SENSOR_OK     scale OK
+2026-12-09 01:26:43 5h36m    19    30     SENSOR_OK     pir OK
+2026-12-09 04:14:43 2h48m    19    0      RECOVERY      logd restarted after an abrupt stop (0 damaged records skipped)  !
+2026-12-09 07:02:44 2s       19    31     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-09 07:02:44 2s       19    32     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-09 07:02:44 2s       19    0      SHUTDOWN      logd shut down cleanly

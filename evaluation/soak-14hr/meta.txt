@@ -1,5 +1,5 @@
-started   2026-12-08 11:00:13 -0700
-soak_secs 21600
+started   2026-12-08 17:02:39 -0700
+soak_secs 50400
 load_secs 3600 (CPU phases: idle, loaded, ...; 4 busy loops when loaded)
 host      Linux raspberrypi 6.18.50+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.50-1+rpt1 (2026-09-11) aarch64 GNU/Linux
 commit    1d0b9719b9b653e4a06178cb2a6ca5eb95607ee6
@@ -159,11 +159,12 @@ binaries  (installed in /usr/local/bin, identical to build/)
   b0b306535233386c6fd6595e58032f2a5ded84322d623b5b06e501b34cbd0990  scaled
   2c7d8dbcaddd6dba44cf98b378ee4a8dbf2afaecae8bc6f53e91761ea088a6ec  pird
   930e323051d42419b343f4680faa3fa9c56a12f6e7dbcbc00565d9907cbad365  bouquetctl
-old log   1 segment(s) moved to /var/lib/bouquet/pre-soak48-20261208-110014 (kept, not deleted)
-bouquetd  pid 8315
+old log   1 segment(s) moved to /var/lib/bouquet/pre-soak48-20261208-170240 (kept, not deleted)
+bouquetd  pid 2300
 kills     (avoid staged trials within 3 min of each; a logicd kill loses a take in progress)
-  kill -9 scaled  at 2026-12-08 12:12:16
-  kill -9 pird    at 2026-12-08 13:24:16
-  kill -9 logicd  at 2026-12-08 14:36:16
-  kill -9 logd    at 2026-12-08 15:48:16
+  kill -9 scaled  at 2026-12-08 19:50:42
+  kill -9 pird    at 2026-12-08 22:38:42
+  kill -9 logicd  at 2026-12-09 01:26:42
+  kill -9 logd    at 2026-12-09 04:14:42
 trials    expected decisions, in order: PAID UNPAID PAID PAID UNPAID PAID
+finished  2026-12-09 07:02:46 -0700

@@ -53,12 +53,12 @@
 <text x="270.0" y="180" text-anchor="middle">10</text>
 <text x="363.0" y="180" text-anchor="middle">100</text>
 <text x="456.0" y="180" text-anchor="middle">1000</text>
-<path class="s1" d="M335.3,164.0 H335.3V68.0"><title>detect-pird idle: n=1, median 50 ms, max 50 ms</title></path>
-<path class="s2" d="M336.8,164.0 H336.8V68.0"><title>detect-pird loaded: n=1, median 52 ms, max 52 ms</title></path>
+<path class="s1" d="M335.3,164.0 H335.3V116.0 H335.3V68.0"><title>detect-pird idle: n=2, median 50 ms, max 50 ms</title></path>
+<path class="s2" d="M335.3,164.0 H335.3V116.0 H335.3V68.0"><title>detect-pird loaded: n=2, median 50 ms, max 50 ms</title></path>
 <rect class="k1" x="84" y="189" width="12" height="12" rx="2"/>
-<text x="101" y="199">idle n=1</text>
+<text x="101" y="199">idle n=2</text>
 <rect class="k2" x="164" y="189" width="12" height="12" rx="2"/>
-<text x="181" y="199">loaded n=1</text>
+<text x="181" y="199">loaded n=2</text>
 <text class="title" x="564" y="58">detect-scaled: ms, log scale</text>
 <line class="grid" x1="564" x2="936" y1="164.0" y2="164.0"/>
 <text x="558" y="168.0" text-anchor="end">0</text>
@@ -72,12 +72,12 @@
 <text x="750.0" y="180" text-anchor="middle">10</text>
 <text x="843.0" y="180" text-anchor="middle">100</text>
 <text x="936.0" y="180" text-anchor="middle">1000</text>
-<path class="s1" d="M570.3,164.0 H570.3V132.0 H577.3V100.0 H589.3V68.0"><title>detect-scaled idle: n=3, median 0.14 ms, max 0.19 ms</title></path>
-<path class="s2" d="M589.1,164.0 H589.1V116.0 H652.9V68.0"><title>detect-scaled loaded: n=2, median 0.9 ms, max 0.9 ms</title></path>
+<path class="s1" d="M577.9,164.0 H577.9V148.0 H579.6V132.0 H587.1V116.0 H587.5V100.0 H588.2V84.0 H589.7V68.0"><title>detect-scaled idle: n=6, median 0.18 ms, max 0.19 ms</title></path>
+<path class="s2" d="M582.0,164.0 H582.0V148.0 H585.0V132.0 H588.4V116.0 H592.6V100.0 H598.7V84.0 H698.6V68.0"><title>detect-scaled loaded: n=6, median 0.2 ms, max 2.8 ms</title></path>
 <rect class="k1" x="564" y="189" width="12" height="12" rx="2"/>
-<text x="581" y="199">idle n=3</text>
+<text x="581" y="199">idle n=6</text>
 <rect class="k2" x="644" y="189" width="12" height="12" rx="2"/>
-<text x="661" y="199">loaded n=2</text>
+<text x="661" y="199">loaded n=6</text>
 <text class="title" x="84" y="248">store: ms, log scale</text>
 <line class="grid" x1="84" x2="456" y1="354.0" y2="354.0"/>
 <text x="78" y="358.0" text-anchor="end">0</text>
@@ -91,12 +91,12 @@
 <text x="270.0" y="370" text-anchor="middle">10</text>
 <text x="363.0" y="370" text-anchor="middle">100</text>
 <text x="456.0" y="370" text-anchor="middle">1000</text>
-<path class="s1" d="M376.0,354.0 H376.0V340.3 H386.4V326.6 H391.0V312.9 H391.1V299.1 H391.1V285.4 H391.1V271.7 H391.2V258.0"><title>store idle: n=7, median 201 ms, max 201 ms</title></path>
-<path class="s2" d="M357.1,354.0 H357.1V340.3 H376.9V326.6 H389.8V312.9 H391.1V299.1 H391.1V285.4 H391.2V271.7 H391.2V258.0"><title>store loaded: n=7, median 201 ms, max 201 ms</title></path>
+<path class="s1" d="M354.3,354.0 H354.3V346.6 H354.8V339.2 H361.1V331.8 H368.1V324.5 H391.1V317.1 H391.1V309.7 H391.1V302.3 H391.1V294.9 H391.1V287.5 H391.1V280.2 H391.1V272.8 H391.1V265.4 H391.2V258.0"><title>store idle: n=13, median 201 ms, max 201 ms</title></path>
+<path class="s2" d="M327.3,354.0 H327.3V344.4 H356.1V334.8 H357.3V325.2 H383.8V315.6 H391.0V306.0 H391.1V296.4 H391.2V286.8 H391.2V277.2 H391.7V267.6 H394.6V258.0"><title>store loaded: n=10, median 201 ms, max 219 ms</title></path>
 <rect class="k1" x="84" y="379" width="12" height="12" rx="2"/>
-<text x="101" y="389">idle n=7</text>
-<rect class="k2" x="164" y="379" width="12" height="12" rx="2"/>
-<text x="181" y="389">loaded n=7</text>
+<text x="101" y="389">idle n=13</text>
+<rect class="k2" x="171" y="379" width="12" height="12" rx="2"/>
+<text x="188" y="389">loaded n=10</text>
 <text class="title" x="564" y="248">durable: ms, log scale</text>
 <line class="grid" x1="564" x2="936" y1="354.0" y2="354.0"/>
 <text x="558" y="358.0" text-anchor="end">0</text>
@@ -110,10 +110,10 @@
 <text x="750.0" y="370" text-anchor="middle">10</text>
 <text x="843.0" y="370" text-anchor="middle">100</text>
 <text x="936.0" y="370" text-anchor="middle">1000</text>
-<path class="s1" d="M834.0,354.0 H834.0V306.0 H837.5V258.0"><title>durable idle: n=2, median 87 ms, max 87 ms</title></path>
-<path class="s2" d="M838.0,354.0 H838.0V258.0"><title>durable loaded: n=1, median 88 ms, max 88 ms</title></path>
+<path class="s1" d="M794.5,354.0 H794.5V322.0 H795.7V290.0 H856.2V258.0"><title>durable idle: n=3, median 31 ms, max 139 ms</title></path>
+<path class="s2" d="M792.8,354.0 H792.8V322.0 H807.0V290.0 H837.2V258.0"><title>durable loaded: n=3, median 41 ms, max 87 ms</title></path>
 <rect class="k1" x="564" y="379" width="12" height="12" rx="2"/>
-<text x="581" y="389">idle n=2</text>
+<text x="581" y="389">idle n=3</text>
 <rect class="k2" x="644" y="379" width="12" height="12" rx="2"/>
-<text x="661" y="389">loaded n=1</text>
+<text x="661" y="389">loaded n=3</text>
 </svg>
