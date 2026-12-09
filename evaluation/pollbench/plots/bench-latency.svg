@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="244" viewBox="0 0 960 244" role="img" aria-label="PIR detection latency, interrupts vs polling">
+<title>PIR detection latency, interrupts vs polling</title>
+<style>
+  svg { --surface:#fcfcfb; --text:#0b0b0b; --text2:#52514e; --muted:#8a8984;
+        --grid:#e4e3df; --band:#efeeea; --s1:#2a78d6; --s2:#eb6834;
+        --s3:#1baf7a; --s4:#eda100; }
+  @media (prefers-color-scheme: dark) {
+    svg { --surface:#1a1a19; --text:#f0efec; --text2:#c3c2b7; --muted:#8a8984;
+          --grid:#33332f; --band:#262624; --s1:#3987e5; --s2:#d95926;
+          --s3:#199e70; --s4:#c98500; }
+  }
+  .bg { fill: var(--surface); }
+  text { font: 12px system-ui, -apple-system, sans-serif; fill: var(--text2); }
+  .title { font-size: 14px; font-weight: 600; fill: var(--text); }
+  .grid { stroke: var(--grid); stroke-width: 1; }
+  .axis { stroke: var(--muted); stroke-width: 1; }
+  .band { fill: var(--band); }
+  .kill { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .s1 { stroke: var(--s1); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s2 { stroke: var(--s2); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .d2 { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
+  .s3 { stroke: var(--s3); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: var(--s4); fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .k1 { fill: var(--s1); } .k2 { fill: var(--s2); } .k3 { fill: var(--s3); } .k4 { fill: var(--s4); }
+  .bar { fill: var(--s1); }
+</style>
+<rect class="bg" width="960" height="244"/>
+<text class="title" x="84" y="20">PIR detection latency, interrupts vs polling (empirical CDF: fraction of pulses detected within x ms)</text>
+<text class="title" x="84" y="58">CPU idle: ms, log scale</text>
+<line class="grid" x1="84" x2="456" y1="164.0" y2="164.0"/>
+<text x="78" y="168.0" text-anchor="end">0</text>
+<line class="grid" x1="84" x2="456" y1="116.0" y2="116.0"/>
+<text x="78" y="120.0" text-anchor="end">0.5</text>
+<line class="grid" x1="84" x2="456" y1="68.0" y2="68.0"/>
+<text x="78" y="72.0" text-anchor="end">1</text>
+<line class="axis" x1="84" x2="456" y1="164" y2="164"/>
+<text x="84.0" y="180" text-anchor="middle">10</text>
+<text x="456.0" y="180" text-anchor="middle">100</text>
+<path class="s1" d="M344.7,164.0 H344.7V159.2 H344.7V154.4 H344.7V149.6 H344.7V144.8 H344.7V140.0 H344.7V135.2 H344.7V130.4 H344.8V125.6 H345.0V120.8 H345.1V116.0 H345.1V111.2 H345.1V106.4 H345.1V101.6 H345.1V96.8 H345.1V92.0 H345.1V87.2 H345.1V82.4 H345.2V77.6 H345.2V72.8 H345.4V68.0"><title>irq, CPU idle: n=20, median 50 ms, max 50 ms</title></path>
+<path class="s2" d="M345.9,164.0 H345.9V159.2 H346.0V154.4 H347.0V149.6 H347.6V144.8 H349.0V140.0 H353.2V135.2 H354.3V130.4 H357.5V125.6 H357.6V120.8 H359.8V116.0 H360.2V111.2 H361.7V106.4 H364.2V101.6 H365.0V96.8 H366.0V92.0 H366.6V87.2 H367.4V82.4 H370.6V77.6 H370.7V72.8 H370.9V68.0"><title>poll=10, CPU idle: n=20, median 55 ms, max 59 ms</title></path>
+<rect class="k1" x="84" y="189" width="12" height="12" rx="2"/>
+<text x="101" y="199">irq n=20</text>
+<rect class="k2" x="84" y="207" width="12" height="12" rx="2"/>
+<text x="101" y="217">poll=10 n=20</text>
+<text class="title" x="564" y="58">CPU loaded: ms, log scale</text>
+<line class="grid" x1="564" x2="936" y1="164.0" y2="164.0"/>
+<text x="558" y="168.0" text-anchor="end">0</text>
+<line class="grid" x1="564" x2="936" y1="116.0" y2="116.0"/>
+<text x="558" y="120.0" text-anchor="end">0.5</text>
+<line class="grid" x1="564" x2="936" y1="68.0" y2="68.0"/>
+<text x="558" y="72.0" text-anchor="end">1</text>
+<line class="axis" x1="564" x2="936" y1="164" y2="164"/>
+<text x="564.0" y="180" text-anchor="middle">10</text>
+<text x="936.0" y="180" text-anchor="middle">100</text>
+<path class="s1" d="M825.1,164.0 H825.1V159.2 H825.2V154.4 H825.2V149.6 H825.3V144.8 H825.3V140.0 H827.1V135.2 H831.3V130.4 H831.4V125.6 H831.4V120.8 H831.4V116.0 H831.4V111.2 H831.4V106.4 H831.5V101.6 H831.5V96.8 H831.6V92.0 H831.6V87.2 H831.6V82.4 H831.6V77.6 H832.5V72.8 H839.4V68.0"><title>irq, CPU loaded: n=20, median 52 ms, max 55 ms</title></path>
+<path class="s2" d="M827.9,164.0 H827.9V159.2 H830.5V154.4 H830.6V149.6 H832.2V144.8 H834.3V140.0 H835.5V135.2 H837.5V130.4 H844.3V125.6 H844.4V120.8 H844.9V116.0 H846.5V111.2 H847.8V106.4 H849.4V101.6 H850.2V96.8 H851.2V92.0 H853.3V87.2 H853.5V82.4 H854.2V77.6 H856.5V72.8 H858.6V68.0"><title>poll=10, CPU loaded: n=20, median 57 ms, max 62 ms</title></path>
+<rect class="k1" x="564" y="189" width="12" height="12" rx="2"/>
+<text x="581" y="199">irq n=20</text>
+<rect class="k2" x="564" y="207" width="12" height="12" rx="2"/>
+<text x="581" y="217">poll=10 n=20</text>
+</svg>

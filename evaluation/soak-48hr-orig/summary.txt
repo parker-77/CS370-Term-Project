@@ -1,0 +1,63 @@
+PASS  ready 0 s after start (limit 60 s)
+        9: 2026-12-03T23:04:25.786016-07:00 raspberrypi bouquetd[66835]: INFO supervisor: ready
+PASS  bouquetd pid 66835 ran the whole 172800 s; systemd never restarted it (NRestarts 0)
+PASS  scaled pid 66838 killed -> restarted as pid 226103 and up
+        987: 2026-12-04T15:04:25.771582-07:00 raspberrypi bouquetd[66835]: WARN supervisor: scaled pid 66838 killed by signal 9 (Killed)
+        988: 2026-12-04T15:04:25.771582-07:00 raspberrypi bouquetd[66835]: WARN supervisor: scaled: restart 1/5 in 100 ms
+        989: 2026-12-04T15:04:25.882270-07:00 raspberrypi bouquetd[66835]: INFO supervisor: scaled pid 226103 started
+        992: 2026-12-04T15:04:25.891359-07:00 raspberrypi bouquetd[66835]: INFO supervisor: scaled pid 226103 up
+PASS  logicd marked scaled (sensor 1) faulted while down, healthy after
+        986: 2026-12-04T15:04:25.770357-07:00 raspberrypi bouquetd[66837]: logicd: sensor 1 faulted (reason 1): takes in its window end UNKNOWN
+        997: 2026-12-04T15:04:27.899006-07:00 raspberrypi bouquetd[66837]: logicd: sensor 1 healthy
+PASS  scaled picked up from its saved baseline after the restart
+        991: 2026-12-04T15:04:25.891023-07:00 raspberrypi bouquetd[226103]: scaled: INFO saved baseline 0 g
+        995: 2026-12-04T15:04:27.896508-07:00 raspberrypi bouquetd[226103]: scaled: INFO no change while scaled was down
+        996: 2026-12-04T15:04:27.896508-07:00 raspberrypi bouquetd[226103]: scaled: INFO sensor checked, sending SENSOR_OK
+PASS  pird pid 66839 killed -> restarted as pid 385322 and up
+        1959: 2026-12-05T07:04:26.054604-07:00 raspberrypi bouquetd[66835]: WARN supervisor: pird pid 66839 killed by signal 9 (Killed)
+        1960: 2026-12-05T07:04:26.054604-07:00 raspberrypi bouquetd[66835]: WARN supervisor: pird: restart 1/5 in 100 ms
+        1961: 2026-12-05T07:04:26.159199-07:00 raspberrypi bouquetd[66835]: INFO supervisor: pird pid 385322 started
+        1964: 2026-12-05T07:04:26.165911-07:00 raspberrypi bouquetd[66835]: INFO supervisor: pird pid 385322 up
+PASS  logicd marked pird (sensor 0) faulted while down, healthy after
+        1958: 2026-12-05T07:04:26.051381-07:00 raspberrypi bouquetd[66837]: logicd: sensor 0 faulted (reason 1): takes in its window end UNKNOWN
+        1966: 2026-12-05T07:04:26.166493-07:00 raspberrypi bouquetd[66837]: logicd: sensor 0 healthy
+PASS  pird sent SENSOR_OK again after the restart
+        1963: 2026-12-05T07:04:26.163574-07:00 raspberrypi bouquetd[385322]: pird: INFO sensor checked, sending SENSOR_OK
+PASS  no lost sensor messages, logd write/sync errors or OFFLINE children
+PASS  the core stopped cleanly (systemd Result=success)
+PASS  children stopped with exit 0: sensors, then logicd, then logd
+        2935: 2026-12-05T23:04:25.851994-07:00 raspberrypi bouquetd[66835]: INFO supervisor: pird pid 385322 stopped (exited with code 0)
+        2939: 2026-12-05T23:04:25.853871-07:00 raspberrypi bouquetd[66835]: INFO supervisor: scaled pid 226103 stopped (exited with code 0)
+        2942: 2026-12-05T23:04:25.854588-07:00 raspberrypi bouquetd[66835]: INFO supervisor: logicd pid 66837 stopped (exited with code 0)
+        2945: 2026-12-05T23:04:25.956628-07:00 raspberrypi bouquetd[66835]: INFO supervisor: logd pid 66836 stopped (exited with code 0)
+PASS  raw log saved: 1 segment(s) + boot.state, sha256 identical to /var/lib/bouquet
+PASS  decoded events.txt, events.json and log-health.json from raw/
+PASS  logd records: SENSOR_FAULT after the scaled kill, then SENSOR_OK from sensor 1
+        1796421865	SENSOR_FAULT	1
+        1796421867	SENSOR_OK	1
+PASS  logd records: SENSOR_FAULT after the pird kill, then SENSOR_OK from sensor 0
+        1796479466	SENSOR_FAULT	1
+        1796479466	SENSOR_OK	0
+PASS  the log's last record is SHUTDOWN (16 records decoded)
+PASS  raw log: 0 damaged records
+PASS  raw log: no gaps after startup
+note  expected startup gap ignored: 1 event(s) sent before logd was listening
+PASS  no zombie children in any sample
+PASS  fd count flat for every process
+PASS  the box is back in service
+
+process   fds@start   fds@end rss_kb@start  rss_kb@end bytes_written
+bouquetd          8         8        2120        2124         4096
+logd              9         9        1368        1368        32768
+logicd            9         9        1360        1360            0
+scaled            8         8        2264        2264        24576
+pird              7         7        1408        1408            0
+
+logd write rate: 0.02 MB/day (32768 bytes over 48.0 h) (budget 33 MB/day, Design.md evaluation #9)
+
+faults injected:
+  wall	epoch	name	pid	log_line
+  2026-12-04 15:04:25	1796421865	scaled	66838	985
+  2026-12-05 07:04:26	1796479466	pird	66839	1957
+
+0 check(s) failed; 172800 s soak, evidence in /home/thekrusykrab/CS370-Term-Project/soak48

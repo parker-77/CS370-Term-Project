@@ -1,0 +1,9 @@
+started   2026-12-07 13:37:53 -0700
+host      Linux raspberrypi 6.18.50+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.50-1+rpt1 (2026-09-11) aarch64 GNU/Linux
+cpu       4 cores, Raspberry Pi 3 Model B Plus Rev 1.4
+commit    47d3f34ab548ea8864edea88d34c965084bcf77a
+binaries  8da926c0f8700ce8de788a9674571399432a12dc46940ad84ce1580879848842  pird d90ccbd513959a9295c950b3bd217436d85810231de7f4f7afb2b31d07e9b708  pirbench 
+modes     irq poll=10
+pulses    20 per run, 200 ms active then 800 ms inactive
+idle      30 s per mode after 10 s warmup
+wiring    GPIO27 (pin 13) -> GPIO22 (pin 15), PIR unplugged (config/pins.h)

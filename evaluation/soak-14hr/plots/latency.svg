@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-label="Latency distributions, idle vs loaded CPU">
+<title>Latency distributions, idle vs loaded CPU</title>
+<style>
+  .bg { fill: #fcfcfb; }
+  text { font: 12px system-ui, -apple-system, sans-serif; fill: #52514e; }
+  .title { font-size: 14px; font-weight: 600; fill: #0b0b0b; }
+  .grid { stroke: #e4e3df; stroke-width: 1; }
+  .axis { stroke: #8a8984; stroke-width: 1; }
+  .band { fill: #efeeea; }
+  .kill { stroke: #8a8984; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .s1 { stroke: #2a78d6; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s2 { stroke: #eb6834; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s3 { stroke: #1baf7a; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: #eda100; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .d2 { fill: #eb6834; stroke: #fcfcfb; stroke-width: 2; }
+  .k1 { fill: #2a78d6; }
+  .k2 { fill: #eb6834; }
+  .k3 { fill: #1baf7a; }
+  .k4 { fill: #eda100; }
+  .bar { fill: #2a78d6; }
+  @media (prefers-color-scheme: dark) {
+  .bg { fill: #1a1a19; }
+  text { font: 12px system-ui, -apple-system, sans-serif; fill: #c3c2b7; }
+  .title { font-size: 14px; font-weight: 600; fill: #f0efec; }
+  .grid { stroke: #33332f; stroke-width: 1; }
+  .axis { stroke: #8a8984; stroke-width: 1; }
+  .band { fill: #262624; }
+  .kill { stroke: #8a8984; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .s1 { stroke: #3987e5; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s2 { stroke: #d95926; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s3 { stroke: #199e70; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: #c98500; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .d2 { fill: #d95926; stroke: #1a1a19; stroke-width: 2; }
+  .k1 { fill: #3987e5; }
+  .k2 { fill: #d95926; }
+  .k3 { fill: #199e70; }
+  .k4 { fill: #c98500; }
+  .bar { fill: #3987e5; }
+  }
+</style>
+<rect class="bg" width="960" height="420"/>
+<text class="title" x="84" y="20">Latency distributions (empirical CDF: fraction of samples at or below x), idle vs loaded CPU</text>
+<text class="title" x="84" y="58">detect-pird: ms, log scale</text>
+<line class="grid" x1="84" x2="456" y1="164.0" y2="164.0"/>
+<text x="78" y="168.0" text-anchor="end">0</text>
+<line class="grid" x1="84" x2="456" y1="116.0" y2="116.0"/>
+<text x="78" y="120.0" text-anchor="end">0.5</text>
+<line class="grid" x1="84" x2="456" y1="68.0" y2="68.0"/>
+<text x="78" y="72.0" text-anchor="end">1</text>
+<line class="axis" x1="84" x2="456" y1="164" y2="164"/>
+<text x="84.0" y="180" text-anchor="middle">0.1</text>
+<text x="177.0" y="180" text-anchor="middle">1</text>
+<text x="270.0" y="180" text-anchor="middle">10</text>
+<text x="363.0" y="180" text-anchor="middle">100</text>
+<text x="456.0" y="180" text-anchor="middle">1000</text>
+<path class="s1" d="M335.3,164.0 H335.3V116.0 H335.3V68.0"><title>detect-pird idle: n=2, median 50 ms, max 50 ms</title></path>
+<path class="s2" d="M335.3,164.0 H335.3V116.0 H335.3V68.0"><title>detect-pird loaded: n=2, median 50 ms, max 50 ms</title></path>
+<rect class="k1" x="84" y="189" width="12" height="12" rx="2"/>
+<text x="101" y="199">idle n=2</text>
+<rect class="k2" x="164" y="189" width="12" height="12" rx="2"/>
+<text x="181" y="199">loaded n=2</text>
+<text class="title" x="564" y="58">detect-scaled: ms, log scale</text>
+<line class="grid" x1="564" x2="936" y1="164.0" y2="164.0"/>
+<text x="558" y="168.0" text-anchor="end">0</text>
+<line class="grid" x1="564" x2="936" y1="116.0" y2="116.0"/>
+<text x="558" y="120.0" text-anchor="end">0.5</text>
+<line class="grid" x1="564" x2="936" y1="68.0" y2="68.0"/>
+<text x="558" y="72.0" text-anchor="end">1</text>
+<line class="axis" x1="564" x2="936" y1="164" y2="164"/>
+<text x="564.0" y="180" text-anchor="middle">0.1</text>
+<text x="657.0" y="180" text-anchor="middle">1</text>
+<text x="750.0" y="180" text-anchor="middle">10</text>
+<text x="843.0" y="180" text-anchor="middle">100</text>
+<text x="936.0" y="180" text-anchor="middle">1000</text>
+<path class="s1" d="M577.9,164.0 H577.9V148.0 H579.6V132.0 H587.1V116.0 H587.5V100.0 H588.2V84.0 H589.7V68.0"><title>detect-scaled idle: n=6, median 0.18 ms, max 0.19 ms</title></path>
+<path class="s2" d="M582.0,164.0 H582.0V148.0 H585.0V132.0 H588.4V116.0 H592.6V100.0 H598.7V84.0 H698.6V68.0"><title>detect-scaled loaded: n=6, median 0.2 ms, max 2.8 ms</title></path>
+<rect class="k1" x="564" y="189" width="12" height="12" rx="2"/>
+<text x="581" y="199">idle n=6</text>
+<rect class="k2" x="644" y="189" width="12" height="12" rx="2"/>
+<text x="661" y="199">loaded n=6</text>
+<text class="title" x="84" y="248">store: ms, log scale</text>
+<line class="grid" x1="84" x2="456" y1="354.0" y2="354.0"/>
+<text x="78" y="358.0" text-anchor="end">0</text>
+<line class="grid" x1="84" x2="456" y1="306.0" y2="306.0"/>
+<text x="78" y="310.0" text-anchor="end">0.5</text>
+<line class="grid" x1="84" x2="456" y1="258.0" y2="258.0"/>
+<text x="78" y="262.0" text-anchor="end">1</text>
+<line class="axis" x1="84" x2="456" y1="354" y2="354"/>
+<text x="84.0" y="370" text-anchor="middle">0.1</text>
+<text x="177.0" y="370" text-anchor="middle">1</text>
+<text x="270.0" y="370" text-anchor="middle">10</text>
+<text x="363.0" y="370" text-anchor="middle">100</text>
+<text x="456.0" y="370" text-anchor="middle">1000</text>
+<path class="s1" d="M354.3,354.0 H354.3V346.6 H354.8V339.2 H361.1V331.8 H368.1V324.5 H391.1V317.1 H391.1V309.7 H391.1V302.3 H391.1V294.9 H391.1V287.5 H391.1V280.2 H391.1V272.8 H391.1V265.4 H391.2V258.0"><title>store idle: n=13, median 201 ms, max 201 ms</title></path>
+<path class="s2" d="M327.3,354.0 H327.3V344.4 H356.1V334.8 H357.3V325.2 H383.8V315.6 H391.0V306.0 H391.1V296.4 H391.2V286.8 H391.2V277.2 H391.7V267.6 H394.6V258.0"><title>store loaded: n=10, median 201 ms, max 219 ms</title></path>
+<rect class="k1" x="84" y="379" width="12" height="12" rx="2"/>
+<text x="101" y="389">idle n=13</text>
+<rect class="k2" x="171" y="379" width="12" height="12" rx="2"/>
+<text x="188" y="389">loaded n=10</text>
+<text class="title" x="564" y="248">durable: ms, log scale</text>
+<line class="grid" x1="564" x2="936" y1="354.0" y2="354.0"/>
+<text x="558" y="358.0" text-anchor="end">0</text>
+<line class="grid" x1="564" x2="936" y1="306.0" y2="306.0"/>
+<text x="558" y="310.0" text-anchor="end">0.5</text>
+<line class="grid" x1="564" x2="936" y1="258.0" y2="258.0"/>
+<text x="558" y="262.0" text-anchor="end">1</text>
+<line class="axis" x1="564" x2="936" y1="354" y2="354"/>
+<text x="564.0" y="370" text-anchor="middle">0.1</text>
+<text x="657.0" y="370" text-anchor="middle">1</text>
+<text x="750.0" y="370" text-anchor="middle">10</text>
+<text x="843.0" y="370" text-anchor="middle">100</text>
+<text x="936.0" y="370" text-anchor="middle">1000</text>
+<path class="s1" d="M794.5,354.0 H794.5V322.0 H795.7V290.0 H856.2V258.0"><title>durable idle: n=3, median 31 ms, max 139 ms</title></path>
+<path class="s2" d="M792.8,354.0 H792.8V322.0 H807.0V290.0 H837.2V258.0"><title>durable loaded: n=3, median 41 ms, max 87 ms</title></path>
+<rect class="k1" x="564" y="379" width="12" height="12" rx="2"/>
+<text x="581" y="389">idle n=3</text>
+<rect class="k2" x="644" y="379" width="12" height="12" rx="2"/>
+<text x="661" y="389">loaded n=3</text>
+</svg>

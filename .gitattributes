@@ -1,0 +1,2 @@
+# Soak and bench evidence is stored byte for byte (no line-ending conversion).
+evaluation/** -text
