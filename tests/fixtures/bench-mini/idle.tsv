@@ -1,0 +1,3 @@
+mode	secs	cpu_pct	wakeups_per_s	mean_idle_ms	invol_switches	sys_idle_pct
+irq	300.0	0.0033	1.01	990.1	2	99.6
+poll=10	300.0	0.4100	99.80	10.0	41	99.2

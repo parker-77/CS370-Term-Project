@@ -244,11 +244,47 @@ static void flush(struct bq_daemon *d, int64_t now_ns)
 	}
 }
 
+/*
+ * logicd never writes to a sensor, so the socket only becomes readable when
+ * logicd has closed it or died. Without this check a sensor with nothing to
+ * send (no deposit, no weight change) never notices, and a restarted logicd
+ * holds it in doubt indefinitely.
+ */
+static void check_peer(struct bq_daemon *d, int64_t now_ns)
+{
+	char buf[sizeof(sensor_msg)];
+
+	for (;;) {
+		ssize_t n = recv(d->sock_fd, buf, sizeof(buf), MSG_DONTWAIT);
+
+		if (n > 0) {
+			if (d->unexpected++ == 0)
+				bq_log(BQ_WARN, "unexpected data from logicd: ignored");
+			continue;
+		}
+		if (n == 0) {
+			bq_log(BQ_WARN, "logicd closed the connection; reconnecting");
+			disconnect(d, now_ns);
+			return;
+		}
+		if (errno == EINTR)
+			continue;
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+			return; /* logicd is still there */
+		bq_log(BQ_WARN, "lost connection to logicd: %s", strerror(errno));
+		disconnect(d, now_ns);
+		return;
+	}
+}
+
 void bq_service(struct bq_daemon *d, int64_t now_ns)
 {
 	if (now_ns >= d->next_hb_ns) {
 		daemon_heartbeat(); /* no-op without --hb-fd */
 		d->next_hb_ns = now_ns + BQ_HEARTBEAT_NS;
+		/* Once per heartbeat: no extra wakeups, a dead peer found within ~1 s. */
+		if (!d->to_stdout && d->sock_fd >= 0)
+			check_peer(d, now_ns);
 	}
 	if (d->to_stdout)
 		return;

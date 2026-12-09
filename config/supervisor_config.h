@@ -50,6 +50,15 @@
 #define SUP_READY_GRACE_MS 20000
 #endif
 
+/*
+ * Heartbeat LOG line (liveness, RSS, restarts per process; DESIGN.md row 19), not
+ * the per-child heartbeat pipe. The first goes out right after READY. The
+ * flag --heartbeat-log-ms overrides it; so does make HEARTBEAT_LOG_MS=N.
+ */
+#ifndef SUP_HEARTBEAT_LOG_MS
+#define SUP_HEARTBEAT_LOG_MS 3600000
+#endif
+
 /* Upper bound on SUP_STORM_MAX: size of the per-child restart history. */
 #define SUP_RESTART_RING 16
 

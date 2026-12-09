@@ -70,6 +70,97 @@ static void hb_cb(void *arg)
     daemon_heartbeat();
 }
 
+/*
+ * Evaluation latency (one journal line per stored client record):
+ *   store   DEPOSIT/WEIGHT_DELTA/SENSOR_*: event time -> write() returned
+ *   durable PAID/UNPAID/UNKNOWN/DONATION:  logd recv -> fdatasync returned
+ * Records wait here from recv until they are written (and, for decisions,
+ * synced). Overflow is counted and reported, never silent.
+ */
+#define LAT_MAX (4 * LOG_WRITE_BUF_RECORDS)
+
+typedef struct {
+    uint32_t seq;
+    uint8_t  type;
+    uint64_t mono_ns;
+    uint64_t rx_ns;
+} lat_rec;
+
+typedef struct {
+    lat_rec  r[LAT_MAX];
+    int      n;
+    uint64_t untimed;
+} lat_ring;
+
+static const char *type_name(uint8_t t)
+{
+    switch (t) {
+    case LOG_T_DEPOSIT:      return "DEPOSIT";
+    case LOG_T_WEIGHT_DELTA: return "WEIGHT_DELTA";
+    case LOG_T_SENSOR_FAULT: return "SENSOR_FAULT";
+    case LOG_T_SENSOR_OK:    return "SENSOR_OK";
+    case LOG_T_PAID:         return "PAID";
+    case LOG_T_UNPAID:       return "UNPAID";
+    case LOG_T_UNKNOWN:      return "UNKNOWN";
+    case LOG_T_DONATION:     return "DONATION";
+    default:                 return "OTHER";
+    }
+}
+
+static void lat_add(lat_ring *l, const log_record *r, uint64_t rx_ns)
+{
+    if (l->n == LAT_MAX) {
+        l->untimed++;
+        return;
+    }
+    l->r[l->n++] = (lat_rec){ .seq = r->seq, .type = r->type,
+                              .mono_ns = r->mono_ns, .rx_ns = rx_ns };
+}
+
+static double ms_since(uint64_t from_ns, uint64_t to_ns)
+{
+    return to_ns >= from_ns ? (double)(to_ns - from_ns) / 1e6 : -1.0;
+}
+
+/* Call once the store's write buffer is empty: everything here is written. */
+static void lat_report(lat_ring *l, const logsvc *svc)
+{
+    uint64_t now = daemon_now_ns();
+    int keep = 0;
+
+    if (l->untimed > 0) {
+        daemon_say("latency: %llu samples not timed", (unsigned long long)l->untimed);
+        l->untimed = 0;
+    }
+    for (int i = 0; i < l->n; i++) {
+        const lat_rec *e = &l->r[i];
+        double ms;
+
+        if (log_type_is_decision(e->type)) {
+            if (e->seq > svc->last_durable_seq) {
+                l->r[keep++] = *e; /* written, not yet synced */
+                continue;
+            }
+            ms = ms_since(e->rx_ns, now);
+            if (ms < 0)
+                daemon_say("latency: durable %s seq %u recv->synced ms ?",
+                           type_name(e->type), (unsigned)e->seq);
+            else
+                daemon_say("latency: durable %s seq %u recv->synced %.3f ms",
+                           type_name(e->type), (unsigned)e->seq, ms);
+            continue;
+        }
+        ms = ms_since(e->mono_ns, now);
+        if (ms < 0)
+            daemon_say("latency: store %s seq %u event->written ms ?",
+                       type_name(e->type), (unsigned)e->seq);
+        else
+            daemon_say("latency: store %s seq %u event->written %.3f ms",
+                       type_name(e->type), (unsigned)e->seq, ms);
+    }
+    l->n = keep;
+}
+
 /* Sends queued replies. Returns 0 when empty, 1 if the peer would block, -1 if gone. */
 static int flush_replies(int client, logsvc_replies *q, int *sent)
 {
@@ -95,7 +186,8 @@ static int flush_replies(int client, logsvc_replies *q, int *sent)
  * Read up to LOG_BATCH_MAX messages. Returns 0, 1 if the client closed,
  * or a LOGSTORE_ERR_* code from the protocol layer.
  */
-static int read_batch(logsvc *svc, int client, logsvc_replies *q, bool *closed)
+static int read_batch(logsvc *svc, int client, logsvc_replies *q, bool *closed,
+                      lat_ring *lat)
 {
     int rc = 0;
 
@@ -123,9 +215,13 @@ static int read_batch(logsvc *svc, int client, logsvc_replies *q, bool *closed)
             svc->bad_msgs++; /* wrong size: not one of ours */
             continue;
         }
+        uint64_t rx_ns = daemon_now_ns();
+        uint32_t before = svc->last_written_seq;
         rc = logsvc_handle(svc, &r, q);
         if (rc != 0)
             return rc;
+        if (svc->last_written_seq != before)
+            lat_add(lat, &r, rx_ns);
     }
     return logsvc_end_batch(svc, q);
 }
@@ -144,6 +240,7 @@ static int serve(const options *o, session *ss)
     logsvc svc;
     logstore_cfg scfg;
     logsvc_replies q = {0};
+    lat_ring lat = {0};
     int sent = 0;
     int rc;
     uint32_t boot = 0;
@@ -256,7 +353,7 @@ static int serve(const options *o, session *ss)
                 if (fr < 0)
                     closed = true;
             } else if (pfd[i_client].revents & (POLLIN | POLLHUP | POLLERR)) {
-                rc = read_batch(&svc, ss->client, &q, &closed);
+                rc = read_batch(&svc, ss->client, &q, &closed, &lat);
                 if (rc != 0) {
                     daemon_say("log write failed: %s", rc == LOGSTORE_ERR_SYNC ? "sync failed" : strerror(errno));
                     return exit_code_for(rc);
@@ -293,6 +390,8 @@ static int serve(const options *o, session *ss)
         } else {
             flush_at = 0;
         }
+        if (lat.n > 0 && logstore_pending(&ss->store) == 0)
+            lat_report(&lat, &svc);
 
         if (now - last_hb >= (uint64_t)LOG_HEARTBEAT_MS) {
             daemon_heartbeat();

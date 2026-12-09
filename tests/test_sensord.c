@@ -129,6 +129,51 @@ static void test_reconnect_resends(void)
 	CHECK(close(cfd) == 0 && close(lfd) == 0);
 }
 
+/*
+ * logicd restarts while the sensor has nothing to send (no deposit, no weight
+ * change): the sensor notices within a heartbeat, reconnects and vouches again,
+ * without waiting for a reading. A live logicd is left alone.
+ */
+static void test_peer_close_reconnects_without_readings(void)
+{
+	struct bq_daemon d;
+	sensor_msg m;
+	int64_t now;
+	int lfd = daemon_listen(sock_path, 4), cfd;
+
+	CHECK(lfd >= 0);
+	start(&d, SM_SRC_PIRD);
+	now = bq_now_ns();
+	bq_set_healthy(&d, now);
+	bq_service(&d, now);
+	cfd = accept_sensor(lfd);
+	CHECK(recv_valid(cfd, &m) && m.type == SM_HELLO && m.value == SM_SRC_PIRD);
+	CHECK(recv_valid(cfd, &m) && m.type == SM_SENSOR_OK && m.seq == 1);
+
+	now += NS_PER_S + 1; /* a heartbeat later, logicd still there: stay connected */
+	bq_service(&d, now);
+	CHECK(d.sock_fd >= 0);
+	CHECK(nothing_waiting(cfd));
+
+	CHECK(close(cfd) == 0); /* logicd killed; the sensor has nothing queued */
+	now += NS_PER_S + 1;
+	bq_service(&d, now);
+	CHECK(d.sock_fd < 0); /* noticed with nothing to send */
+	CHECK(d.q_len == 0);
+
+	now += 2 * NS_PER_S; /* past the reconnect backoff */
+	bq_service(&d, now);
+	cfd = accept_sensor(lfd);
+	CHECK(cfd >= 0);
+	CHECK(recv_valid(cfd, &m) && m.type == SM_HELLO && m.seq == 0);
+	CHECK(recv_valid(cfd, &m) && m.type == SM_SENSOR_OK && m.seq == 2);
+	CHECK(nothing_waiting(cfd));
+	CHECK(d.unexpected == 0);
+
+	bq_daemon_close(&d);
+	CHECK(close(cfd) == 0 && close(lfd) == 0);
+}
+
 /* A long logicd outage drops the oldest readings; logicd sees the seq gap. */
 static void test_queue_overflow_shows_as_gap(void)
 {
@@ -203,6 +248,7 @@ int main(void)
 
 	RUN(test_hello_readings_and_ok);
 	RUN(test_reconnect_resends);
+	RUN(test_peer_close_reconnects_without_readings);
 	RUN(test_queue_overflow_shows_as_gap);
 	RUN(test_shared_flags);
 

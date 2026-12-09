@@ -50,6 +50,7 @@ typedef struct {
     uint64_t    window_ms;
     uint64_t    pre_window_ms;
     int32_t     min_take_grams;
+    uint64_t    heartbeat_log_ms;
 } options;
 
 typedef struct {
@@ -79,6 +80,11 @@ typedef struct {
     int32_t         fault_reason[SM_SRC_COUNT];
     bool            faulted[SM_SRC_COUNT];        /* what the core currently believes */
     uint64_t        bad_msgs, stale_msgs, lost_msgs;
+    /* Cumulative since logicd started, for the heartbeat log line. */
+    uint64_t        n_deposit, n_removed, n_added, n_fault, n_ok;
+    int64_t         g_removed, g_added;
+    uint64_t        n_paid, n_unpaid, n_unknown, n_donation;
+    uint64_t        start_ms;
 } session;
 
 static uint32_t wall_s(void)
@@ -128,10 +134,21 @@ static void flush_pending(session *ss)
 _Static_assert(LOGICD_PENDING_MAX >= 2 * LOGIC_MAX_ACTIONS,
                "pending queue must hold a full table flush plus one message's verdicts");
 
+static void count_verdict(session *ss, log_type t)
+{
+    switch (t) {
+    case LOG_T_PAID:     ss->n_paid++; break;
+    case LOG_T_UNPAID:   ss->n_unpaid++; break;
+    case LOG_T_DONATION: ss->n_donation++; break;
+    default:             ss->n_unknown++; break;
+    }
+}
+
 static void queue_verdicts(session *ss, const logic_actions *a)
 {
     for (int i = 0; i < a->n; i++) {
         assert(ss->n_pend < LOGICD_PENDING_MAX);
+        count_verdict(ss, verdict_type(a->v[i].kind));
         ss->pend[ss->n_pend++] = (pending_verdict){
             .type = verdict_type(a->v[i].kind),
             .t_ns = a->v[i].t_ns,
@@ -143,6 +160,28 @@ static void queue_verdicts(session *ss, const logic_actions *a)
 
 static void log_event(session *ss, log_type t, uint64_t t_ns, int32_t value)
 {
+    switch (t) {
+    case LOG_T_DEPOSIT:
+        ss->n_deposit++;
+        break;
+    case LOG_T_WEIGHT_DELTA:
+        if (value < 0) {
+            ss->n_removed++;
+            ss->g_removed += value;
+        } else {
+            ss->n_added++;
+            ss->g_added += value;
+        }
+        break;
+    case LOG_T_SENSOR_FAULT:
+        ss->n_fault++;
+        break;
+    case LOG_T_SENSOR_OK:
+        ss->n_ok++;
+        break;
+    default:
+        break;
+    }
     logclient_send_event(&ss->lc, daemon_now_ms(), t, t_ns, value, wall_s());
 }
 
@@ -208,9 +247,27 @@ static msg_result on_hello(session *ss, conn *c, const sensor_msg *m)
     return MSG_KEEP;
 }
 
+/*
+ * Evaluation: event -> detection latency, from the sensor's event time (PIR:
+ * kernel edge time; scale: steady decision) to logicd receiving it.
+ */
+static void log_detect_latency(const char *what, int src, const sensor_msg *m,
+                               uint64_t rx_ns)
+{
+    const char *who = src == SM_SRC_PIRD ? "pird" : "scaled";
+
+    if (m->mono_ns > rx_ns)
+        daemon_say("latency: detect %s %s seq %u event->logicd ms ?", what, who,
+                   (unsigned)m->seq);
+    else
+        daemon_say("latency: detect %s %s seq %u event->logicd %.3f ms", what, who,
+                   (unsigned)m->seq, (double)(rx_ns - m->mono_ns) / 1e6);
+}
+
 static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
 {
     int src = c->src;
+    uint64_t rx_ns = daemon_now_ns();
     logic_actions a;
 
     if (c->seen && m->seq <= c->last_seq) {
@@ -238,11 +295,13 @@ static msg_result on_reading(session *ss, conn *c, const sensor_msg *m)
 
     switch ((sm_type)m->type) {
     case SM_DEPOSIT:
+        log_detect_latency("DEPOSIT", src, m, rx_ns);
         log_event(ss, LOG_T_DEPOSIT, m->mono_ns, m->value);
         logic_deposit(&ss->ls, m->mono_ns, &a);
         queue_verdicts(ss, &a);
         break;
     case SM_WEIGHT_DELTA:
+        log_detect_latency("WEIGHT_DELTA", src, m, rx_ns);
         log_event(ss, LOG_T_WEIGHT_DELTA, m->mono_ns, m->value);
         logic_weight_delta(&ss->ls, m->mono_ns, m->value, &a);
         queue_verdicts(ss, &a);
@@ -393,10 +452,30 @@ static bool drain(session *ss)
     return ss->lc.n_unacked == 0 && ss->n_pend == 0;
 }
 
+/* Liveness of logd and the sensors, and cumulative counts (DESIGN.md row 19). */
+static void log_heartbeat(const session *ss, uint64_t now_ms)
+{
+    daemon_say("heartbeat: up %llu s; logd %s, %d unacked; pird %s, scaled %s; "
+               "deposits %llu, weight removed %llu (%lld g), weight added %llu (+%lld g), "
+               "PAID %llu, UNPAID %llu, UNKNOWN %llu, DONATION %llu, sensor faults %llu, "
+               "sensor OK %llu; events dropped %llu, sensor msgs lost %llu, bad %llu",
+               (unsigned long long)((now_ms - ss->start_ms) / 1000),
+               ss->lc.state == LOGC_READY ? "connected" : "not connected",
+               ss->lc.n_unacked + ss->n_pend,
+               ss->faulted[SM_SRC_PIRD] ? "FAULT" : "OK", ss->faulted[SM_SRC_SCALED] ? "FAULT" : "OK",
+               (unsigned long long)ss->n_deposit, (unsigned long long)ss->n_removed,
+               (long long)ss->g_removed, (unsigned long long)ss->n_added, (long long)ss->g_added,
+               (unsigned long long)ss->n_paid, (unsigned long long)ss->n_unpaid,
+               (unsigned long long)ss->n_unknown, (unsigned long long)ss->n_donation,
+               (unsigned long long)ss->n_fault, (unsigned long long)ss->n_ok,
+               (unsigned long long)ss->lc.dropped_events, (unsigned long long)ss->lost_msgs,
+               (unsigned long long)ss->bad_msgs);
+}
+
 static int serve(const options *o, session *ss)
 {
     logic_config cfg = logic_default_config();
-    uint64_t last_hb;
+    uint64_t last_hb, last_beat_log;
 
     if (o->window_ms)
         cfg.window_ns = o->window_ms * 1000000u;
@@ -433,6 +512,8 @@ static int serve(const options *o, session *ss)
     daemon_say("up: listening on %s, logd at %s, window %llu ms", o->sock, o->logd_sock,
         (unsigned long long)(cfg.window_ns / 1000000u));
     last_hb = daemon_now_ms();
+    ss->start_ms = last_hb;
+    last_beat_log = last_hb;
     daemon_heartbeat();
 
     for (;;) {
@@ -497,6 +578,10 @@ static int serve(const options *o, session *ss)
             daemon_heartbeat();
             last_hb = daemon_now_ms();
         }
+        if (daemon_now_ms() - last_beat_log >= o->heartbeat_log_ms) {
+            last_beat_log = daemon_now_ms();
+            log_heartbeat(ss, last_beat_log);
+        }
     }
 }
 
@@ -526,7 +611,7 @@ static int run(const options *o)
 static int usage(void)
 {
     fputs("usage: logicd [--sock S] [--logd-sock S] [--hb-fd N] [--window-ms N]\n"
-          "              [--pre-window-ms N] [--min-take-grams N]\n",
+          "              [--pre-window-ms N] [--min-take-grams N] [--heartbeat-log-ms N]\n",
           stderr);
     return EXIT_USAGE;
 }
@@ -540,6 +625,7 @@ int main(int argc, char **argv)
         .window_ms = 0,
         .pre_window_ms = UINT64_MAX, /* UINT64_MAX = keep the config default */
         .min_take_grams = 0,
+        .heartbeat_log_ms = LOGICD_HEARTBEAT_LOG_MS,
     };
 
     daemon_set_name("logicd");
@@ -567,6 +653,10 @@ int main(int argc, char **argv)
             if (!daemon_parse_u64(argv[i + 1], &v) || v == 0 || v > INT32_MAX)
                 return usage();
             o.min_take_grams = (int32_t)v;
+        } else if (strcmp(argv[i], "--heartbeat-log-ms") == 0) {
+            if (!daemon_parse_u64(argv[i + 1], &v) || v == 0)
+                return usage();
+            o.heartbeat_log_ms = v;
         } else {
             return usage();
         }
