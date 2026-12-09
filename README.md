@@ -121,7 +121,7 @@ Do this before installing anything, so wiring problems show up now.
 sudo ./build/scaled --raw
 ```
 
-Each line shows the time, the raw count and the clock-pulse timing. Steady numbers with no errors mean the scale is wired correctly. If it reports "no data from the HX711", check the DT and SCK wires.
+Each line shows the time, the raw count and the clock-pulse timing. Steady numbers with no errors mean the scale is wired correctly. If it prints `# no data-ready on DOUT` instead, check the DT and SCK wires.
 
 **PIR:** run the PIR daemon on its own, then drop something into the deposit box. Press Ctrl-C to stop.
 
@@ -146,7 +146,7 @@ The program walks you through two steps:
 
 It saves `/var/lib/bouquet/calibration.bin` and prints the tare and grams-per-count values. Run `sudo ./build/scaled --raw` again: the readings now include grams, and the reference mass should read close to its real weight.
 
-Once the box is installed (step 9), use `bouquetctl` instead. It stops the box, runs the same tool and starts the box again:
+Once the box is installed (step 9), use `bouquetctl` instead. It stops the box if it is running, runs the same tool, then starts the box again, even if the tool fails:
 
 - `sudo bouquetctl tare` re-zeroes an empty shelf and keeps the calibration.
 - `sudo bouquetctl calibrate scale 1000 450` redoes the full calibration.
@@ -214,7 +214,7 @@ It runs in the background under systemd, so you can log out. To follow it, run `
 - alternates one-hour CPU phases, idle then loaded (one busy loop per core), and records event latency in each.
 - samples every process's RSS, CPU and open files every 60 s, and checks the hourly heartbeats.
 
-**You have to stage trials at the box during the run.** The soak expects the decisions `PAID UNPAID PAID` (set with `SOAK48_TRIALS`), in that order. A PAID trial is: take a bouquet and pay. An UNPAID trial is: take one, don't pay, and wait 90 s for the window to close. Stay 3 minutes clear of each kill. To cover both CPU phases, run the sequence twice, once in an idle hour and once in a loaded hour, with `make soak48 SOAK48_TRIALS="PAID UNPAID PAID PAID UNPAID PAID"`. Without trials in both phases, the accuracy and latency checks fail.
+**You have to stage trials at the box during the run.** The soak expects the decisions `PAID UNPAID PAID` (set with `SOAK48_TRIALS`), in that order. A PAID trial is: take a bouquet and pay. An UNPAID trial is: take one, don't pay, and wait 90 s for the window to close. Stay 3 minutes clear of each kill. To cover both CPU phases, run the sequence twice, once in an idle hour and once in a loaded hour, with `make soak48 SOAK48_TRIALS="PAID UNPAID PAID PAID UNPAID PAID"`. Without the trials, the accuracy check fails. The latency check fails unless at least one deposit or weight change happens in both an idle and a loaded phase; staged trials in both make sure of that.
 
 When it finishes, the evidence is in `soak48/`: the raw log with checksums, readable copies, the journal, the latency, footprint and trial tables, plots, `faults-report.md` (one section per kill) and `summary.txt` with PASS or FAIL for each check.
 

@@ -25,7 +25,7 @@ design decisions together.
  
 ## Commands
  
-- Build: `make`   Cross/deploy: `make deploy PI=pi@<hostname>`
+- Build: `make`   Install on the Pi: `sudo make install && sudo make install-ui`
 - Tests: `make test` (decision logic against fake sensor input, no
   hardware needed)
 - Sanitizers: `make asan`   Valgrind: `make memcheck`

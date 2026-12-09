@@ -230,6 +230,6 @@ at `http://<pi-address>:8370/`. It only serves machines on the local network.
 | `make pirbench` | Builds `build/pirbench`, the evaluation #4 bench tool. It drives GPIO27 into the PIR input and times pird's detection. Linux with libgpiod. |
 | `make pollbench [BENCH_MODES="irq poll=1 poll=10 poll=50"] [BENCH_PULSES=200] [BENCH_IDLE_SECS=300] [BENCH_OUT=pollbench]` | Evaluation #4, interrupt-driven vs polling pird. **First unplug the PIR's plug and jumper pin 13 (GPIO27) to pin 15 (GPIO22)**; undo both afterwards. It stops the box, then for each mode measures idle cost (CPU %, wakeups/s, mean idle time) and detection latency with the CPU idle and with every core busy, then restarts the box. Takes about 12 min per mode; runs in the background (`journalctl -u bouquet-pollbench -f`). Writes `REPORT.md` (method, data, results against the DESIGN.md targets, conclusion left for us), raw TSVs and `plots/`. Short trial: `make pollbench BENCH_MODES="irq poll=10" BENCH_PULSES=20 BENCH_IDLE_SECS=30 BENCH_OUT=build/pollbench-dry`. |
 | `make docker-image`, then `make docker-check` | All of `make check` inside a container, for macOS or a machine without the libraries. |
-| `make docker-<target>` | Any one target above, inside the container. |
+| `make docker-<target>` | Any one target that `make check` runs (e.g. `docker-asan`, `docker-supervisor-test`), inside the container. |
 
 A change is only done when `make`, `make test` and `make asan` all pass.
