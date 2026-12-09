@@ -414,7 +414,7 @@ plot-test:
 
 # ---- interface: bouquetctl and the LAN status page (ui/, C17) --------------------
 #
-# Outside the supervisor (Design.md, failure row 21), no graded mechanism.
+# Outside the supervisor (DESIGN.md, failure row 21), no graded mechanism.
 # Read-only, except bouquetctl start/stop/restart, which only ask systemd, and
 # tare/calibrate, which run scaled's or pird's own calibration mode. ui/bouquet_web.c is the product's only networking code; the
 # ui_boundary test checks that. The ui tests run in test / asan / memcheck.

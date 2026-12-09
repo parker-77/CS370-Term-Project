@@ -452,7 +452,7 @@ static bool drain(session *ss)
     return ss->lc.n_unacked == 0 && ss->n_pend == 0;
 }
 
-/* Liveness of logd and the sensors, and cumulative counts (Design.md row 19). */
+/* Liveness of logd and the sensors, and cumulative counts (DESIGN.md row 19). */
 static void log_heartbeat(const session *ss, uint64_t now_ms)
 {
     daemon_say("heartbeat: up %llu s; logd %s, %d unacked; pird %s, scaled %s; "

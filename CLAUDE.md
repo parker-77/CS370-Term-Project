@@ -12,9 +12,10 @@ sensor** to observe activity at the box (e.g., detecting when someone
 approaches/opens it, and tracking bouquet inventory and/or payment via
 weight changes).
  
-The project is in the **idea/design stage** — no code has been written yet.
-This file exists to capture project context and open decisions so future
-work stays consistent; it is not documentation of an existing codebase.
+The box is built and runs (M5, Dec 2026): `bouquetd` supervises `logd`,
+`logicd`, `scaled` and `pird`, and `bouquetctl` plus the LAN page show the
+results. README.md takes a clean Pi to a running box; DESIGN.md is the design
+as built, with a changelog since M2.
  
 ## Team
  
@@ -24,7 +25,7 @@ design decisions together.
  
 ## Commands
  
-- Build: `make`   Cross/deploy: `make deploy PI=pi@<hostname>`
+- Build: `make`   Install on the Pi: `sudo make install && sudo make install-ui`
 - Tests: `make test` (decision logic against fake sensor input, no
   hardware needed)
 - Sanitizers: `make asan`   Valgrind: `make memcheck`
@@ -55,27 +56,27 @@ design decisions together.
   threshold logic can be tested without real hardware attached.
 ## Hardware (known so far)
  
-- Raspberry Pi (model TBD)
-- 1x PIR/motion sensor (open/approach detection)
-- 1x weight sensor (likely a load cell + HX711 or similar ADC breakout)
-- Physical enclosure with a one-way cash/payment slot (mechanism TBD)
-## Open Design Questions
+- Raspberry Pi 3B+, Raspberry Pi OS (Debian 13)
+- 1x PIR inside the deposit box: detects deposits. Its ground is GPIO10,
+  driven low at boot by `gpio=10=op,dl` in /boot/firmware/config.txt
+- 1x load cell + HX711 under the shelf: detects takes
+- Physical enclosure with a one-way cash/payment slot
+- Pins: config/pins.h only
+## Design Decisions
  
-These have not been decided yet. Don't assume an answer — ask, or clearly
-flag the assumption being made when a task requires picking one.
+Decided (see DESIGN.md for the reasons):
  
-- **Connectivity**: decided by Hard Constraints: LAN only, no cloud.
-  Any dashboard or alerts must be served over the box's own LAN interface.
-- **What the weight sensor measures**: inventory (bouquets remaining),
-  payment (cash weighed in a collection box), or both — undecided.
-- **What the motion sensor triggers**: logging a visit, waking the system
-  from idle, security/tamper detection, or some combination — undecided.
-- **Payment mechanism**: bill/coin acceptor, simple drop slot with no
-  per-transaction verification, etc. — undecided.
-- **Alerting/restocking workflow**: how the owner finds out the box is low
-  on bouquets or needs cash collected — undecided.
-- **Power**: mains-powered vs. battery/solar for outdoor placement —
-  undecided.
+- **Connectivity**: LAN only, no cloud. The LAN page (`bouquet_web`) is the
+  product's only network code.
+- **Weight sensor**: weight leaving the shelf = a take.
+- **Motion sensor**: activity in the deposit box = a deposit.
+- **Payment**: a simple drop slot with no per-transaction verification; a
+  take is matched to a deposit inside a payment window (PAID / UNPAID /
+  UNKNOWN / DONATION). A faulted sensor gives UNKNOWN, never UNPAID.
+- **Alerting**: verdicts in the log, `bouquetctl` and the LAN page. A local
+  alarm (`alarmd` + speaker) is designed but not built.
+ 
+Still open: power (wall adapter vs. battery) for outdoor placement.
 
 ## Style
 - Systems core: C17, -Wall -Wextra -Werror, no VLAs.
@@ -106,9 +107,13 @@ flag the assumption being made when a task requires picking one.
   so they're easy to update if the physical build changes.
 ## Status
  
-No code or dependencies exist yet. Language (C17) and connectivity (LAN
-only) are decided. Update this file as decisions are made (sensor roles,
-payment mechanism, etc.) so it stays accurate.
+M4/M5 (final submission). Built: bouquetd, logd, logicd, pird, scaled,
+bouquetctl (incl. tare and calibrate scale|pir), bouquet_web, systemd
+units, make test/asan/memcheck, make soakcheck, make soak48 (latency,
+footprint, four kills, staged trials), make pollbench (+ pirbench), make
+plots. Not built: alarmd, state.bin, bouquet.conf parsing. Feature
+freeze: only fixes, evaluation and the 48-hour soak from here. Update this file when
+that changes.
  
  
 ## Hard Constraints

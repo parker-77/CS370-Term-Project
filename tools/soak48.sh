@@ -7,7 +7,7 @@
 # Runs the INSTALLED box (bouquetd.service, watchdog and all) for SOAK_SECS,
 # kill -9s scaled at 1/3 and pird at 2/3, samples RSS and fd counts every 60 s,
 # stops the core so logd writes its SHUTDOWN record, then saves the raw log
-# untouched next to readable copies and checks it (Design.md rows 1 and 9,
+# untouched next to readable copies and checks it (DESIGN.md rows 1 and 9,
 # evaluation #9). The box is put back into service at the end.
 #
 # Evidence in SOAK_OUT (default <project>/soak48/, never overwritten):
@@ -72,7 +72,7 @@ line_epoch() {
 
 # The timestamped startup line, then heartbeat log lines at least every
 # SOAK_HB_SECS (+60 s slack) from startup to the stop: bouquetd's liveness and
-# RSS per process, logicd's cumulative counts (Design.md row 19). Sets HB_TABLE.
+# RSS per process, logicd's cumulative counts (DESIGN.md row 19). Sets HB_TABLE.
 check_startup_and_heartbeats() {
     local limit=$((SOAK_HB_SECS + 60)) line t prev worst n beats who label bad
     local hb="$OUT/heartbeats.txt"
@@ -264,7 +264,7 @@ while ((EPOCHSECONDS - START <= READY_SECS)); do
     sleep 1
 done
 
-# One kill -9 at each fifth of the run (Design.md rows 9, 22, 23).
+# One kill -9 at each fifth of the run (DESIGN.md rows 9, 22, 23).
 KILL_ORDER=(scaled pird logicd logd)
 declare -A KILL_AT
 for i in "${!KILL_ORDER[@]}"; do
@@ -487,7 +487,7 @@ write_fault_report() {
         phase=$(awk -F'\t' -v t="$epoch" '$1 <= t && t < $2 { print $3; exit }' "$PHASES")
         end=$(seg_end "$name")
         echo
-        echo "## kill -9 $name (Design.md failure row ${DESIGN_ROW[$name]:-?})"
+        echo "## kill -9 $name (DESIGN.md failure row ${DESIGN_ROW[$name]:-?})"
         echo
         echo "**Injected:** \`kill -9 $pid\` ($name) at $wall, $((epoch - START)) s into the soak, CPU phase: ${phase:-none}."
         echo
@@ -521,7 +521,7 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     echo
     printf '%s\n' "$TABLE"
     echo
-    echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, Design.md evaluation #9)"
+    echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, DESIGN.md evaluation #9)"
     echo
     echo "footprint per process (RSS median and CPU at steady state: >= ${SOAK_WARMUP_SECS} s into a pid's life;"
     echo "CPU in % of one core, mean and p95 per phase; RSS min/max over the whole soak):"

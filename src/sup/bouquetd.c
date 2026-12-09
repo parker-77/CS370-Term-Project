@@ -177,7 +177,7 @@ static void rss_text(pid_t pid, char *buf, size_t n)
         snprintf(buf, n, "?");
 }
 
-/* One line per process: liveness, uptime, RSS, restarts (Design.md row 19). */
+/* One line per process: liveness, uptime, RSS, restarts (DESIGN.md row 19). */
 static void log_heartbeat(const sup *s, uint64_t now)
 {
     char rss[32];

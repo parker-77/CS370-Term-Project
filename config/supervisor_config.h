@@ -51,7 +51,7 @@
 #endif
 
 /*
- * Heartbeat LOG line (liveness, RSS, restarts per process; Design.md row 19), not
+ * Heartbeat LOG line (liveness, RSS, restarts per process; DESIGN.md row 19), not
  * the per-child heartbeat pipe. The first goes out right after READY. The
  * flag --heartbeat-log-ms overrides it; so does make HEARTBEAT_LOG_MS=N.
  */

@@ -16,7 +16,7 @@
 #   meta.txt                      commit, binaries, kernel, CPU, pins, modes
 #   idle.tsv                      one row per mode
 #   latency-<mode>-<cpu>.tsv      pirbench's rows, one per pulse
-#   REPORT.md                     method, data, results vs Design.md #4, conclusion
+#   REPORT.md                     method, data, results vs DESIGN.md #4, conclusion
 #   plots/                        bench-latency.svg, bench-idle.svg
 #
 # Environment: BENCH_MODES ("irq poll=1 poll=10 poll=50"), BENCH_PULSES (200),
@@ -160,7 +160,7 @@ idle_col() { awk -F'\t' -v m="$1" -v c="$2" '$1 == m { print $c }' "$OUT/idle.ts
 p50_of() { lat_stats "$1" | awk -F' [|] ' '{ print $5 }'; }
 
 {
-    echo "# Interrupt-driven vs polling PIR input (Design.md evaluation #4)"
+    echo "# Interrupt-driven vs polling PIR input (DESIGN.md evaluation #4)"
     echo
     echo "## Method"
     echo
@@ -202,7 +202,7 @@ p50_of() { lat_stats "$1" | awk -F' [|] ' '{ print $5 }'; }
     echo
     echo "p99 is shown only with 100 or more detections. Raw rows: \`latency-<mode>-<cpu>.tsv\`."
     echo
-    echo "## Results against Design.md evaluation #4"
+    echo "## Results against DESIGN.md evaluation #4"
     echo
     irq_cpu=$(idle_col irq 3) irq_wk=$(idle_col irq 4)
     if [ -n "$irq_cpu" ]; then

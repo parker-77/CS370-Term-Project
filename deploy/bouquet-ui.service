@@ -1,5 +1,5 @@
 # The read-only LAN status page. Installed by `sudo make install-ui` with
-# @BINDIR@ filled in. See ui/bouquet_web.c and Design.md (failure row 21).
+# @BINDIR@ filled in. See ui/bouquet_web.c and DESIGN.md (failure row 21).
 #
 # Deliberately not supervised by bouquetd and not ordered against it: it must
 # keep reporting when the core is down, and the core runs the same without it.

@@ -10,7 +10,7 @@
  * (tests/test_ui_boundary.c).
  *
  * It runs as its own systemd unit, outside bouquetd's supervision, so it still
- * reports when the core is down (Design.md, failure row 21). It never slows the
+ * reports when the core is down (DESIGN.md, failure row 21). It never slows the
  * core: one request at a time, a 5 s limit per client, and at most one snapshot
  * per cache period however many browsers are open. A self-test line at start
  * and an hourly heartbeat line with request counts, both to the journal.

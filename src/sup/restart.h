@@ -8,7 +8,7 @@
 
 /*
  * Restart policy for one supervised child. Pure: no clock, no I/O, no
- * allocation; the caller passes in the time. See Design.md rows 9-11.
+ * allocation; the caller passes in the time. See DESIGN.md rows 9-11.
  *
  *   - the n-th failure in a streak waits min(base << (n-1), cap) before the restart
  *   - a run that lasted stable_ms ends the streak (and OFFLINE)

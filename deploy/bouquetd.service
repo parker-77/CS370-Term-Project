@@ -1,4 +1,4 @@
-# Installed by `make install` with @BINDIR@ filled in. See Design.md (Supervisor).
+# Installed by `make install` with @BINDIR@ filled in. See DESIGN.md (Supervisor).
 [Unit]
 Description=Bouquet box supervisor (bouquetd)
 # Don't let logd write into the bare mountpoint on / if the data fs isn't mounted.
