@@ -1,0 +1,4 @@
+2026-12-06T23:33:50.000000+00:00 pi bouquetd[90]: supervisor: heartbeat: logicd pid 92 up for 30 s, last beat 0.4 s ago, rss 1500 kB, restarts 0
+2026-12-06T23:33:50.000000+00:00 pi bouquetd[90]: supervisor: heartbeat: logd pid 91 up for 30 s, last beat 0.3 s ago, rss 1300 kB, restarts 0
+2026-12-07T00:03:50.000000+00:00 pi bouquetd[90]: supervisor: heartbeat: logicd pid 140 up for 1830 s, last beat 0.4 s ago, rss 1516 kB, restarts 1
+2026-12-07T00:03:50.000000+00:00 pi bouquetd[90]: supervisor: heartbeat: logd pid 91 up for 1830 s, last beat 0.3 s ago, rss 1300 kB, restarts 0

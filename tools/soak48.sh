@@ -19,10 +19,20 @@
 #   log-health.json damaged records, gaps, recoveries in raw/
 #   faults.txt      what was killed and when     samples.tsv  RSS, fds, bytes written
 #   meta.txt        commit, binaries' sha256, host, where the old log was moved
+#   heartbeats.txt  the startup line and every heartbeat line, from journal.log
+#   phases.txt      CPU load phases: start end idle|loaded cpu_busy_pct
+#   latency.txt     every "latency:" line from journal.log, with its epoch time
+#   latency.tsv     one latency sample per row: epoch phase metric type ms
+#   footprint.tsv   CPU % and RSS per sample, tagged with phase and steady state
+#   plots/          rss.svg, cpu.svg, latency.svg (tools/plot_soak.py)
+#   trials.txt      every decision record aligned with the staged trials: correct, misclassified, missed or extra
+#   faults-report.md  per injected kill: what, when, what the system did, log excerpt
 #   summary.txt     PASS/FAIL per check, with the lines that prove it
 #
 # Environment: SOAK_SECS (default 172800), SOAK_OUT, SOAK_USER (owner of the
-# output), BINDIR (where make install put the binaries, default /usr/local/bin).
+# output), BINDIR (where make install put the binaries, default /usr/local/bin),
+# SOAK_HB_SECS (the heartbeat log interval the binaries were built with, 3600),
+# SOAK_LOAD_SECS (length of each CPU phase, 3600: idle, loaded, idle, ...).
 # Exit: 0 all checks pass, 1 a check failed, 2 could not run.
 
 set -u
@@ -33,6 +43,9 @@ SOAK_SECS=${SOAK_SECS:-172800}
 OUT=${SOAK_OUT:-$ROOT/soak48}
 SOAK_USER=${SOAK_USER:-}
 BINDIR=${BINDIR:-/usr/local/bin}
+SOAK_HB_SECS=${SOAK_HB_SECS:-3600}
+SOAK_LOAD_SECS=${SOAK_LOAD_SECS:-3600}
+SOAK_TRIALS=${SOAK_TRIALS:-PAID UNPAID PAID}
 SOAK_NAME=soak48
 UNIT=bouquetd.service
 SAMPLE_SECS=60
@@ -52,12 +65,94 @@ main_pid() {
     systemctl show -p MainPID --value "$UNIT"
 }
 
+# Epoch seconds of a journal.log line (short-iso-precise: the first field).
+line_epoch() {
+    date -d "${1%% *}" +%s 2>/dev/null
+}
+
+# The timestamped startup line, then heartbeat log lines at least every
+# SOAK_HB_SECS (+60 s slack) from startup to the stop: bouquetd's liveness and
+# RSS per process, logicd's cumulative counts (Design.md row 19). Sets HB_TABLE.
+check_startup_and_heartbeats() {
+    local limit=$((SOAK_HB_SECS + 60)) line t prev worst n beats who label bad
+    local hb="$OUT/heartbeats.txt"
+    local startup_epoch=$START
+
+    grep -E 'supervisor: (startup|heartbeat): |logicd: heartbeat: ' "$LOG" >"$hb"
+    line=$(grep -m1 'supervisor: startup: ready ' "$LOG")
+    if [ -n "$line" ]; then
+        pass "timestamped startup at ${line%% *}"
+        evidence "$line"
+        startup_epoch=$(line_epoch "$line")
+        startup_epoch=${startup_epoch:-$START}
+    else
+        fail "no 'supervisor: startup:' line"
+    fi
+
+    beats=0
+    for who in 'supervisor: heartbeat: bouquetd pid ' 'logicd: heartbeat: '; do
+        label=${who%%:*}
+        [ "$label" = supervisor ] && label=bouquetd
+        prev=$startup_epoch worst=0 n=0
+        while IFS= read -r line; do
+            t=$(line_epoch "$line")
+            [ -n "$t" ] || continue
+            ((t - prev > worst)) && worst=$((t - prev))
+            prev=$t
+            n=$((n + 1))
+        done < <(grep -F "$who" "$hb")
+        ((STOP_EPOCH - prev > worst)) && worst=$((STOP_EPOCH - prev))
+        [ "$label" = bouquetd ] && beats=$n
+        if ((n > 0 && worst <= limit)); then
+            pass "$label heartbeat: $n lines, longest gap ${worst} s (limit ${limit} s) from startup to stop"
+        else
+            fail "$label heartbeat: $n lines, longest gap ${worst} s (limit ${limit} s)"
+        fi
+    done
+
+    # Every bouquetd beat covers every child, with an RSS; never OFFLINE.
+    bad=""
+    for who in logd logicd scaled pird; do
+        n=$(grep -c "supervisor: heartbeat: $who " "$hb")
+        ((n == beats)) || bad="$bad $who:$n/$beats-lines"
+    done
+    if grep -qE 'supervisor: heartbeat: [a-z]+ (OFFLINE|pid [0-9]+ up for .*rss [?])' "$hb"; then
+        bad="$bad OFFLINE-or-unread-RSS"
+    fi
+    if [ -z "$bad" ]; then
+        pass "every heartbeat reports every process alive with its RSS"
+    else
+        fail "heartbeats incomplete:$bad"
+        evidence "$(grep -E 'OFFLINE|rss [?]' "$hb")"
+    fi
+    n=$(grep -cE 'supervisor: heartbeat: [a-z]+ (pid [0-9]+ starting|restarting)' "$hb")
+    ((n > 0)) && echo "note  $n heartbeat line(s) caught a child starting or restarting (startup, the injected kills)" | tee -a "$SUM"
+
+    HB_TABLE=$(awk '
+        match($0, /supervisor: heartbeat: [a-z]+ pid [0-9]+ .*rss [0-9]+ kB/) {
+            split(substr($0, RSTART), w, " ")
+            name = w[3]
+            match($0, /rss [0-9]+ kB/)
+            kb = substr($0, RSTART + 4, RLENGTH - 7) + 0
+            if (!(name in first)) { first[name] = kb; order[++n] = name }
+            last[name] = kb
+        }
+        END {
+            printf "%-9s %12s %12s\n", "process", "rss_kb@first", "rss_kb@last"
+            for (i = 1; i <= n; i++) printf "%-9s %12d %12d\n", order[i], first[order[i]], last[order[i]]
+        }' "$hb")
+    HB_LAST=$(grep -F 'logicd: heartbeat: ' "$hb" | tail -n1 | sed 's/.*logicd: heartbeat: //')
+}
+
 # ---- preflight: nothing is changed until all of this passes -----------------
 
 [ "$(uname -s)" = Linux ] || die "needs Linux (the Pi)"
 ((BASH_VERSINFO[0] >= 5)) || die "needs bash 5 or newer"
 [ "$(id -u)" -eq 0 ] || die "needs root: run it with make soak48"
 [[ $SOAK_SECS =~ ^[0-9]+$ ]] && ((SOAK_SECS >= 180)) || die "SOAK_SECS must be a number >= 180"
+[[ $SOAK_TRIALS =~ ^(PAID|UNPAID|UNKNOWN|DONATION)( (PAID|UNPAID|UNKNOWN|DONATION))*$ ]] ||
+    die "SOAK_TRIALS must be decisions separated by spaces, e.g. \"PAID UNPAID PAID\""
+[[ $SOAK_LOAD_SECS =~ ^[0-9]+$ ]] && ((SOAK_LOAD_SECS >= 60)) || die "SOAK_LOAD_SECS must be a number >= 60"
 command -v systemctl >/dev/null && command -v journalctl >/dev/null || die "needs systemd"
 systemctl cat "$UNIT" >/dev/null 2>&1 || die "$UNIT is not installed: sudo make install"
 for n in bouquetd logd logicd scaled pird bouquetctl; do
@@ -86,9 +181,17 @@ SAMPLES="$OUT/samples.tsv"
 FAULTS="$OUT/faults.txt"
 META="$OUT/meta.txt"
 RECS="$OUT/.records.tsv" # scratch: wall, type, value per record; removed at exit
+PHASES="$OUT/phases.txt"
+LATIN="$OUT/latency.txt"
+LATTSV="$OUT/latency.tsv"
+LOAD_PIDS=()
+REPORT_DIR=$OUT # per-kill results for faults-report.md; scratch files removed at exit
+CUR_KILL=""
 
 FOLLOW=""
 cleanup() {
+    rm -f "$OUT"/.report-*
+    load_stop # a failed soak never leaves the CPU loaded
     if [ -n "$FOLLOW" ]; then
         kill "$FOLLOW" 2>/dev/null
         wait "$FOLLOW" 2>/dev/null
@@ -104,6 +207,7 @@ trap 'echo "soak48: interrupted; the box is left as it is" >&2; exit 2' INT TERM
 {
     echo "started   $(date '+%F %T %z')"
     echo "soak_secs $SOAK_SECS"
+    echo "load_secs $SOAK_LOAD_SECS (CPU phases: idle, loaded, ...; $(nproc) busy loops when loaded)"
     echo "host      $(uname -a)"
     echo "commit    $(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse HEAD 2>/dev/null)"
     echo "worktree  (git status --short; empty = clean)"
@@ -138,6 +242,8 @@ FOLLOW=$!
 sleep 1
 
 START=$EPOCHSECONDS
+: >"$PHASES"
+phase_begin idle
 "$CTL" start core || die "bouquetctl start core failed; see $LOG"
 BQ=$(main_pid)
 BQ_FIRST=$BQ
@@ -158,9 +264,20 @@ while ((EPOCHSECONDS - START <= READY_SECS)); do
     sleep 1
 done
 
-KILL1=$((SOAK_SECS / 3))
-KILL2=$((2 * SOAK_SECS / 3))
-done1=0 done2=0
+# One kill -9 at each fifth of the run (Design.md rows 9, 22, 23).
+KILL_ORDER=(scaled pird logicd logd)
+declare -A KILL_AT
+for i in "${!KILL_ORDER[@]}"; do
+    KILL_AT[${KILL_ORDER[$i]}]=$(((i + 1) * SOAK_SECS / 5))
+done
+{
+    echo "kills     (avoid staged trials within 3 min of each; a logicd kill loses a take in progress)"
+    for n in "${KILL_ORDER[@]}"; do
+        printf '  kill -9 %-7s at %s\n' "$n" "$(date -d "@$((START + KILL_AT[$n]))" '+%F %T')"
+    done
+    echo "trials    expected decisions, in order: $SOAK_TRIALS"
+} | tee -a "$META"
+declare -A KILL_DONE
 next_sample=$EPOCHSECONDS
 while ((EPOCHSECONDS - START < SOAK_SECS)); do
     cur=$(main_pid)
@@ -172,14 +289,14 @@ while ((EPOCHSECONDS - START < SOAK_SECS)); do
     fi
     if [ "$BQ" != 0 ]; then
         elapsed=$((EPOCHSECONDS - START))
-        if ((!done1 && elapsed >= KILL1)); then
-            inject scaled
-            done1=1
-        fi
-        if ((!done2 && elapsed >= KILL2)); then
-            inject pird
-            done2=1
-        fi
+        for n in "${KILL_ORDER[@]}"; do
+            if [ -z "${KILL_DONE[$n]:-}" ] && ((elapsed >= KILL_AT[$n])); then
+                inject "$n"
+                KILL_DONE[$n]=1
+            fi
+        done
+        if (((elapsed / SOAK_LOAD_SECS) % 2 == 1)); then want=loaded; else want=idle; fi
+        [ "$want" = "$PHASE_KIND" ] || phase_begin "$want"
         if ((EPOCHSECONDS >= next_sample)); then
             sample
             next_sample=$((next_sample + SAMPLE_SECS))
@@ -191,8 +308,10 @@ done
 # ---- stop, save the raw log, back into service -----------------------------
 
 sample
+phase_end
 NRESTARTS1=$(systemctl show -p NRestarts --value "$UNIT")
 STOP_LINE=$(wc -l <"$LOG")
+STOP_EPOCH=$EPOCHSECONDS
 echo "soak48: stopping the core"
 "$CTL" stop core
 STOP_RC=$?
@@ -246,6 +365,15 @@ fi
 
 check_faults
 check_no_loss
+check_startup_and_heartbeats
+
+# Latency samples, tagged with the CPU phase they fell in. Taken from
+# journal.log (followed live, so rotation cannot lose them); one date call.
+grep -F ' latency: ' "$LOG" >"$OUT/.lat-lines"
+cut -d' ' -f1 "$OUT/.lat-lines" | date -f - +%s.%N | paste - "$OUT/.lat-lines" >"$LATIN"
+rm -f "$OUT/.lat-lines"
+check_phases
+check_latency "$LATIN" "$LATTSV"
 
 if ((STOP_RC == 0)) && [ "$RESULT" = success ]; then
     pass "the core stopped cleanly (systemd Result=$RESULT)"
@@ -291,8 +419,11 @@ check_records() {
         fail "logd records lack SENSOR_FAULT -> SENSOR_OK (sensor $src) after the $name kill"
     fi
 }
-check_records scaled "$SRC_SCALED"
-check_records pird "$SRC_PIRD"
+CUR_KILL=scaled check_records scaled "$SRC_SCALED"
+CUR_KILL=pird check_records pird "$SRC_PIRD"
+check_fault_logicd
+check_fault_logd
+check_trials "$OUT/trials.txt"
 last=$(tail -n1 "$RECS" | cut -f2)
 if [ "$last" = SHUTDOWN ]; then
     pass "the log's last record is SHUTDOWN ($nrecs records decoded)"
@@ -324,12 +455,63 @@ if [ -n "$startup_gap" ]; then
 fi
 
 check_stability
+check_footprint "$OUT/footprint.tsv"
+
+# Plots are a deliverable: no python3, or a plotter error, fails the soak.
+if ! command -v python3 >/dev/null; then
+    fail "plots: python3 not found (apt install python3; then make plots SOAK=$OUT)"
+elif plot_out=$(python3 -I "$ROOT/tools/plot_soak.py" "$OUT" 2>&1); then
+    pass "plots written: $OUT/plots/{rss,cpu,latency}.svg"
+else
+    fail "plots: tools/plot_soak.py failed"
+    evidence "$plot_out"
+fi
 
 if ((RESTART_RC == 0)); then
     pass "the box is back in service"
 else
     fail "bouquetctl start core failed after the soak: start it by hand"
 fi
+
+# One section per injected kill: what, when, what the system did (its checks),
+# and the journal and record excerpts that prove it.
+declare -A DESIGN_ROW=([scaled]=9 [pird]=9 [logicd]=22 [logd]=23)
+write_fault_report() {
+    local name wall epoch pid line phase end
+    echo "# Fault injection report"
+    echo
+    echo "soak48 run of $(head -n1 "$META" | sed 's/^started *//'), ${SOAK_SECS} s. Every fault is a \`kill -9\` of one"
+    echo "child of bouquetd, which runs as the installed \`bouquetd.service\`."
+    while IFS=$'\t' read -r wall epoch name pid line; do
+        [ "$name" = name ] && continue
+        phase=$(awk -F'\t' -v t="$epoch" '$1 <= t && t < $2 { print $3; exit }' "$PHASES")
+        end=$(seg_end "$name")
+        echo
+        echo "## kill -9 $name (Design.md failure row ${DESIGN_ROW[$name]:-?})"
+        echo
+        echo "**Injected:** \`kill -9 $pid\` ($name) at $wall, $((epoch - START)) s into the soak, CPU phase: ${phase:-none}."
+        echo
+        echo "**What the system did** (soak48's checks on the evidence below):"
+        echo
+        echo '```'
+        cat "$OUT/.report-$name" 2>/dev/null || echo "(no checks recorded)"
+        echo '```'
+        echo
+        echo "**Journal** (\`journal.log\` from the kill, latency and heartbeat lines left out, first 40):"
+        echo
+        echo '```'
+        sed -n "$((line + 1)),${end}p" "$LOG" | grep -vE ' latency: | heartbeat: ' | head -n 40
+        echo '```'
+        echo
+        echo "**Records** (decoded from \`raw/\`, 5 s before to 120 s after the kill: wall time, type, value):"
+        echo
+        echo '```'
+        awk -F'\t' -v k="$epoch" '$1 >= k - 5 && $1 <= k + 120' "$RECS" |
+            while IFS=$'\t' read -r t ty v; do printf '%s  %-13s %s\n' "$(date -d "@$t" '+%F %T')" "$ty" "$v"; done
+        echo '```'
+    done <"$FAULTS"
+}
+write_fault_report >"$OUT/faults-report.md"
 
 budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
         if (!t0) { t0 = $1; b0 = $6 } t1 = $1; b1 = $6 }
@@ -341,7 +523,31 @@ budget=$(awk -F'\t' '$2 == "logd" && $6 ~ /^[0-9]+$/ {
     echo
     echo "logd write rate: ${budget:-unknown} (budget 33 MB/day, Design.md evaluation #9)"
     echo
-    echo "faults injected:"
+    echo "footprint per process (RSS median and CPU at steady state: >= ${SOAK_WARMUP_SECS} s into a pid's life;"
+    echo "CPU in % of one core, mean and p95 per phase; RSS min/max over the whole soak):"
+    printf '%s\n' "$FOOT_TABLE"
+    echo
+    echo "RSS trend per lifetime (least-squares fit over steady samples; a leak is > ${SOAK_LEAK_KB} kB"
+    echo "over a lifetime of >= $((SOAK_LEAK_MIN_SECS / 3600)) h):"
+    printf '%s\n' "$LEAK_TABLE"
+    echo
+    echo "RSS from the heartbeat log (every ${SOAK_HB_SECS} s):"
+    printf '%s\n' "$HB_TABLE"
+    echo
+    echo "logicd's counts at its last heartbeat: ${HB_LAST:-none}"
+    echo
+    echo "latency in ms by CPU phase (detect: sensor event -> logicd; store: event -> logd write();"
+    echo "durable: logd recv -> fdatasync; detect-pird includes pird's debounce hold,"
+    echo "detect-scaled starts after the scale's steady hold):"
+    printf '%s\n' "$LAT_TABLE"
+    echo
+    echo "CPU phases (start end kind busy%):"
+    sed 's/^/  /' "$PHASES"
+    echo
+    echo "verdict accuracy: staged trials ($SOAK_TRIALS) aligned with the logged decisions by order (trials.txt):"
+    printf '%s\n' "$TRIALS_TABLE"
+    echo
+    echo "faults injected (what the system did, with log excerpts: faults-report.md):"
     sed 's/^/  /' "$FAULTS"
     echo
     echo "$FAILS check(s) failed; ${SOAK_SECS} s soak, evidence in $OUT"

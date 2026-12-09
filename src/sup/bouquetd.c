@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <systemd/sd-daemon.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../common/daemon.h"
@@ -49,6 +50,7 @@ typedef struct {
     uint32_t     start_grace_ms;
     uint32_t     stop_timeout_ms;
     uint32_t     ready_grace_ms;
+    uint32_t     heartbeat_log_ms;
 } options;
 
 typedef enum {
@@ -70,6 +72,7 @@ typedef struct {
     bool          killed;       /* we sent SIGKILL; waiting for SIGCHLD */
     bool          stable_done;  /* restart_on_stable already applied to this run */
     bool          ever_up;
+    uint32_t      restarts;     /* failures since bouquetd started, for the heartbeat log */
     restart_state rs;
 } slot;
 
@@ -81,6 +84,8 @@ typedef struct {
     uint64_t ready_deadline_ms;
     uint64_t wd_period_ms;      /* 0 = no watchdog */
     uint64_t wd_next_ms;
+    uint64_t start_ms;
+    uint64_t next_beat_ms;      /* 0 = not yet ready, no heartbeat log */
     char     last_status[256];
 } sup;
 
@@ -140,6 +145,102 @@ static void notify_status(sup *s)
     sd_notify(0, msg);
 }
 
+/* VmRSS of a process in kB from /proc/<pid>/status. 0, or -1 if it cannot be read. */
+static int read_rss_kb(pid_t pid, unsigned long long *kb)
+{
+    char path[64], line[128];
+    FILE *f;
+    int rc = -1;
+
+    snprintf(path, sizeof path, "/proc/%d/status", (int)pid);
+    f = fopen(path, "re");
+    if (!f)
+        return -1;
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "VmRSS: %llu kB", kb) == 1) {
+            rc = 0;
+            break;
+        }
+    }
+    if (fclose(f) != 0)
+        rc = -1;
+    return rc;
+}
+
+static void rss_text(pid_t pid, char *buf, size_t n)
+{
+    unsigned long long kb;
+
+    if (read_rss_kb(pid, &kb) == 0)
+        snprintf(buf, n, "%llu kB", kb);
+    else
+        snprintf(buf, n, "?");
+}
+
+/* One line per process: liveness, uptime, RSS, restarts (Design.md row 19). */
+static void log_heartbeat(const sup *s, uint64_t now)
+{
+    char rss[32];
+
+    rss_text(getpid(), rss, sizeof rss);
+    say("INFO", "heartbeat: bouquetd pid %d up for %llu s, rss %s", (int)getpid(),
+        (unsigned long long)((now - s->start_ms) / 1000), rss);
+    for (int i = 0; i < CH_COUNT; i++) {
+        const slot *c = &s->c[i];
+
+        if (c->state == ST_OFF)
+            continue;
+        if (c->state == ST_STARTING || c->state == ST_RUNNING) {
+            rss_text(c->pid, rss, sizeof rss);
+            say("INFO", "heartbeat: %s pid %d %s for %llu s, last beat %.1f s ago, rss %s, restarts %u",
+                child_name(c->id), (int)c->pid, state_text(c->state),
+                (unsigned long long)((now - c->started_ms) / 1000),
+                (double)(now - c->last_hb_ms) / 1000.0, rss, c->restarts);
+        } else {
+            say("INFO", "heartbeat: %s %s, restarts %u", child_name(c->id), state_text(c->state),
+                c->restarts);
+        }
+    }
+}
+
+/* The timestamped startup line: once, when READY goes to systemd. */
+static void log_startup(const sup *s, uint64_t now)
+{
+    char wall[64] = "unknown", kids[256] = "";
+    size_t n = 0;
+    time_t t = time(NULL);
+    struct tm tm;
+
+    if (t != (time_t)-1 && localtime_r(&t, &tm) && strftime(wall, sizeof wall, "%F %T %z", &tm) == 0)
+        snprintf(wall, sizeof wall, "unknown");
+    for (int i = 0; i < CH_COUNT; i++) {
+        const slot *c = &s->c[i];
+        int w;
+
+        if (c->state == ST_OFF)
+            continue;
+        if (c->pid > 0)
+            w = snprintf(kids + n, sizeof kids - n, "%s%s pid %d %s", n ? ", " : "",
+                         child_name(c->id), (int)c->pid, state_text(c->state));
+        else
+            w = snprintf(kids + n, sizeof kids - n, "%s%s %s", n ? ", " : "", child_name(c->id),
+                         state_text(c->state));
+        if (w < 0 || (size_t)w >= sizeof kids - n)
+            break;
+        n += (size_t)w;
+    }
+    say("INFO", "startup: ready %.1f s after start, wall %s; %s",
+        (double)(now - s->start_ms) / 1000.0, wall, kids);
+}
+
+static void tick_heartbeat(sup *s, uint64_t now)
+{
+    if (s->next_beat_ms == 0 || now < s->next_beat_ms)
+        return;
+    log_heartbeat(s, now);
+    s->next_beat_ms = now + opt->heartbeat_log_ms;
+}
+
 static void check_ready(sup *s, uint64_t now)
 {
     bool all = true;
@@ -156,6 +257,9 @@ static void check_ready(sup *s, uint64_t now)
         say("WARN", "ready grace over with %s", s->last_status);
     say("INFO", "ready");
     sd_notify(0, "READY=1");
+    log_startup(s, now);
+    log_heartbeat(s, now); /* the baseline; then one every heartbeat_log_ms */
+    s->next_beat_ms = now + opt->heartbeat_log_ms;
 }
 
 static void tick_watchdog(sup *s, uint64_t now)
@@ -184,6 +288,7 @@ static void enter_failure(slot *c, uint64_t now, bool config_error)
 
     c->pid = 0;
     c->killed = false;
+    c->restarts++;
     close_hb(c);
     c->timer_ms = now + d.delay_ms;
     if (d.kind == RESTART_OFFLINE) {
@@ -479,6 +584,7 @@ static void sup_init(sup *s)
 
     memset(s, 0, sizeof *s);
     s->sigfd = -1;
+    s->start_ms = now;
     s->ready_deadline_ms = now + opt->ready_grace_ms;
     if (sd_watchdog_enabled(0, &usec) > 0 && usec >= 2000) {
         s->wd_period_ms = usec / 2000;
@@ -531,6 +637,7 @@ static int serve(sup *s)
         check_timers(s, now);
         check_ready(s, now);
         tick_watchdog(s, now);
+        tick_heartbeat(s, now);
         notify_status(s);
     }
 }
@@ -568,7 +675,8 @@ static int usage(void)
           "                [--bin NAME=PATH] [--hb-timeout-ms N] [--start-grace-ms N]\n"
           "                [--backoff-base-ms N] [--backoff-cap-ms N] [--storm-max N]\n"
           "                [--storm-window-ms N] [--offline-retry-ms N] [--stable-ms N]\n"
-          "                [--stop-timeout-ms N] [--ready-grace-ms N]\n",
+          "                [--stop-timeout-ms N] [--ready-grace-ms N]\n"
+          "                [--heartbeat-log-ms N]\n",
           stderr);
     return EXIT_USAGE;
 }
@@ -654,6 +762,8 @@ static bool parse_flag(options *o, const char *flag, const char *val)
         o->stop_timeout_ms = (uint32_t)n;
     else if (strcmp(flag, "--ready-grace-ms") == 0)
         o->ready_grace_ms = (uint32_t)n;
+    else if (strcmp(flag, "--heartbeat-log-ms") == 0)
+        o->heartbeat_log_ms = (uint32_t)n;
     else
         return false;
     return true;
@@ -672,6 +782,7 @@ int main(int argc, char **argv)
     o.start_grace_ms = SUP_START_GRACE_MS;
     o.stop_timeout_ms = SUP_STOP_TIMEOUT_MS;
     o.ready_grace_ms = SUP_READY_GRACE_MS;
+    o.heartbeat_log_ms = SUP_HEARTBEAT_LOG_MS;
 
     for (int i = 1; i < argc; i += 2) {
         if (i + 1 >= argc || !parse_flag(&o, argv[i], argv[i + 1]))
