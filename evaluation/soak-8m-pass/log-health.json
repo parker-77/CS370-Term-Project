@@ -1,0 +1,133 @@
+{
+ "boot": {
+  "counter": 16,
+  "note": null
+ },
+ "core": {
+  "active_state": "active",
+  "error": null,
+  "for_s": 0.263462426,
+  "main_pid": 715717,
+  "n_restarts": 0,
+  "proc": {
+   "cpu_s": 0.06,
+   "fds": 8,
+   "name": "bouquetd",
+   "pid": 715717,
+   "rss_kb": 2196,
+   "state": "up",
+   "uptime_s": 0.3999999999650754
+  },
+  "state": "UP",
+  "status_text": "logd up, logicd up, scaled up, pird up",
+  "sub_state": "running",
+  "unit": "bouquetd.service",
+  "why": null
+ },
+ "counts": {
+  "read": {
+   "DEPOSIT": 2,
+   "DONATION": 0,
+   "GAP": 1,
+   "PAID": 2,
+   "RECOVERY": 1,
+   "SENSOR_FAULT": 4,
+   "SENSOR_OK": 5,
+   "UNKNOWN": 0,
+   "UNPAID": 1,
+   "weight_added": 2,
+   "weight_removed": 3
+  },
+  "this_boot": {
+   "DEPOSIT": 2,
+   "DONATION": 0,
+   "GAP": 1,
+   "PAID": 2,
+   "RECOVERY": 1,
+   "SENSOR_FAULT": 4,
+   "SENSOR_OK": 5,
+   "UNKNOWN": 0,
+   "UNPAID": 1,
+   "weight_added": 2,
+   "weight_removed": 3
+  }
+ },
+ "daemons": [
+  {
+   "cpu_s": 0.0,
+   "fds": 9,
+   "name": "logd",
+   "pid": 715718,
+   "rss_kb": 1440,
+   "state": "up",
+   "uptime_s": 0.31999999994877726
+  },
+  {
+   "cpu_s": 0.0,
+   "fds": 9,
+   "name": "logicd",
+   "pid": 715719,
+   "rss_kb": 1360,
+   "state": "up",
+   "uptime_s": 0.31999999994877726
+  },
+  {
+   "cpu_s": 0.0,
+   "fds": 8,
+   "name": "scaled",
+   "pid": 715720,
+   "rss_kb": 2264,
+   "state": "up",
+   "uptime_s": 0.3099999999976717
+  },
+  {
+   "cpu_s": 0.0,
+   "fds": 7,
+   "name": "pird",
+   "pid": 715721,
+   "rss_kb": 1404,
+   "state": "up",
+   "uptime_s": 0.3099999999976717
+  },
+  {
+   "cpu_s": null,
+   "fds": null,
+   "name": "alarmd",
+   "pid": null,
+   "rss_kb": null,
+   "state": "off",
+   "uptime_s": null
+  }
+ ],
+ "disk": {
+  "error": null,
+  "free": 399073280,
+  "path": "/home/thekrusykrab/CS370-Term-Project/build/soak48-dry4/raw",
+  "total": 7200854016,
+  "used": 6431473664,
+  "used_pct": 89.31542911034623
+ },
+ "generated": {
+  "time": "2026-12-07 15:29:28",
+  "wall_s": 1796682568.6748605
+ },
+ "log": {
+  "bytes": 704,
+  "damaged": 0,
+  "dir": "/home/thekrusykrab/CS370-Term-Project/build/soak48-dry4/raw",
+  "error": null,
+  "gaps": 1,
+  "limited": false,
+  "lost": 1,
+  "max_records": 10000000,
+  "newest_seq": 20,
+  "records": 22,
+  "recoveries": 1,
+  "segments": 1,
+  "tail_bytes": 0
+ },
+ "source": {
+  "data_dir": "/home/thekrusykrab/CS370-Term-Project/build/soak48-dry4/raw",
+  "live": false
+ }
+}

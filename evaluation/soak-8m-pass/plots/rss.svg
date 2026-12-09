@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="824" viewBox="0 0 960 824" role="img" aria-label="RSS (kB) per process over the soak">
+<title>RSS (kB) per process over the soak</title>
+<style>
+  .bg { fill: #fcfcfb; }
+  text { font: 12px system-ui, -apple-system, sans-serif; fill: #52514e; }
+  .title { font-size: 14px; font-weight: 600; fill: #0b0b0b; }
+  .grid { stroke: #e4e3df; stroke-width: 1; }
+  .axis { stroke: #8a8984; stroke-width: 1; }
+  .band { fill: #efeeea; }
+  .kill { stroke: #8a8984; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .s1 { stroke: #2a78d6; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s2 { stroke: #eb6834; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s3 { stroke: #1baf7a; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: #eda100; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .d2 { fill: #eb6834; stroke: #fcfcfb; stroke-width: 2; }
+  .k1 { fill: #2a78d6; }
+  .k2 { fill: #eb6834; }
+  .k3 { fill: #1baf7a; }
+  .k4 { fill: #eda100; }
+  .bar { fill: #2a78d6; }
+  @media (prefers-color-scheme: dark) {
+  .bg { fill: #1a1a19; }
+  text { font: 12px system-ui, -apple-system, sans-serif; fill: #c3c2b7; }
+  .title { font-size: 14px; font-weight: 600; fill: #f0efec; }
+  .grid { stroke: #33332f; stroke-width: 1; }
+  .axis { stroke: #8a8984; stroke-width: 1; }
+  .band { fill: #262624; }
+  .kill { stroke: #8a8984; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .s1 { stroke: #3987e5; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s2 { stroke: #d95926; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s3 { stroke: #199e70; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .s4 { stroke: #c98500; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .d2 { fill: #d95926; stroke: #1a1a19; stroke-width: 2; }
+  .k1 { fill: #3987e5; }
+  .k2 { fill: #d95926; }
+  .k3 { fill: #199e70; }
+  .k4 { fill: #c98500; }
+  .bar { fill: #3987e5; }
+  }
+</style>
+<rect class="bg" width="960" height="824"/>
+<text class="title" x="84" y="20">RSS (kB) per process; x = hours since the soak started</text>
+<rect class="k1" x="84" y="33" width="12" height="12" rx="2"/>
+<text x="101" y="43">sampled every 60 s (a restart starts a new line)</text>
+<rect class="k2" x="444" y="33" width="12" height="12" rx="2"/>
+<text x="461" y="43">product heartbeat</text>
+<text x="84" y="62">shaded band = loaded CPU phase; dashed line = injected kill</text>
+<rect class="band" x="190.3" y="94" width="106.3" height="96"><title>loaded phase, CPU 99.3% busy</title></rect>
+<rect class="band" x="402.8" y="94" width="106.3" height="96"><title>loaded phase, CPU 99.4% busy</title></rect>
+<rect class="band" x="617.2" y="94" width="104.5" height="96"><title>loaded phase, CPU 99.6% busy</title></rect>
+<rect class="band" x="828.0" y="94" width="108.0" height="96"><title>loaded phase, CPU 99.5% busy</title></rect>
+<text class="title" x="84" y="84">bouquetd  (y axis zoomed: not from 0)</text>
+<line class="grid" x1="84" x2="936" y1="176.5" y2="176.5"/>
+<text x="78" y="180.5" text-anchor="end">2150</text>
+<line class="grid" x1="84" x2="936" y1="139.0" y2="139.0"/>
+<text x="78" y="143.0" text-anchor="end">2200</text>
+<line class="grid" x1="84" x2="936" y1="101.5" y2="101.5"/>
+<text x="78" y="105.5" text-anchor="end">2250</text>
+<line class="axis" x1="84" x2="936" y1="190" y2="190"/>
+<text x="84.0" y="206" text-anchor="middle">0</text>
+<text x="211.5" y="206" text-anchor="middle">0.02</text>
+<text x="339.1" y="206" text-anchor="middle">0.04</text>
+<text x="466.6" y="206" text-anchor="middle">0.06</text>
+<text x="594.1" y="206" text-anchor="middle">0.08</text>
+<text x="721.7" y="206" text-anchor="middle">0.1</text>
+<text x="849.2" y="206" text-anchor="middle">0.12</text>
+<path class="s1" d="M84.0,142.0 L190.3,142.0 L296.6,142.0 L402.8,142.0 L509.1,142.0 L617.2,142.0 L721.7,142.0 L828.0,142.0 L934.2,142.0"><title>bouquetd pid 714131: 9 points, first 2196, last 2196</title></path>
+<circle class="d2" cx="85.2" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="191.5" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="298.0" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="404.4" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="510.8" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="617.3" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="723.7" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="830.2" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<circle class="d2" cx="936.6" cy="142.0" r="5"><title>bouquetd pid 714131 heartbeat: rss 2196 kB</title></circle>
+<rect class="band" x="190.3" y="244" width="106.3" height="96"><title>loaded phase, CPU 99.3% busy</title></rect>
+<rect class="band" x="402.8" y="244" width="106.3" height="96"><title>loaded phase, CPU 99.4% busy</title></rect>
+<rect class="band" x="617.2" y="244" width="104.5" height="96"><title>loaded phase, CPU 99.6% busy</title></rect>
+<rect class="band" x="828.0" y="244" width="108.0" height="96"><title>loaded phase, CPU 99.5% busy</title></rect>
+<text class="title" x="84" y="234">logd  (y axis zoomed: not from 0)</text>
+<line class="grid" x1="84" x2="936" y1="320.5" y2="320.5"/>
+<text x="78" y="324.5" text-anchor="end">1300</text>
+<line class="grid" x1="84" x2="936" y1="283.0" y2="283.0"/>
+<text x="78" y="287.0" text-anchor="end">1400</text>
+<line class="grid" x1="84" x2="936" y1="245.5" y2="245.5"/>
+<text x="78" y="249.5" text-anchor="end">1500</text>
+<line class="axis" x1="84" x2="936" y1="340" y2="340"/>
+<text x="84.0" y="356" text-anchor="middle">0</text>
+<text x="211.5" y="356" text-anchor="middle">0.02</text>
+<text x="339.1" y="356" text-anchor="middle">0.04</text>
+<text x="466.6" y="356" text-anchor="middle">0.06</text>
+<text x="594.1" y="356" text-anchor="middle">0.08</text>
+<text x="721.7" y="356" text-anchor="middle">0.1</text>
+<text x="849.2" y="356" text-anchor="middle">0.12</text>
+<line class="kill" x1="766.0" x2="766.0" y1="244" y2="340"><title>kill -9 logd</title></line>
+<text x="770.0" y="256">kill -9 logd</text>
+<path class="s1" d="M84.0,292.0 L190.3,292.0 L296.6,292.0 L402.8,292.0 L509.1,292.0 L617.2,292.0 L721.7,292.0"><title>logd pid 714132: 7 points, first 1376, last 1376</title></path>
+<path class="s1" d="M828.0,268.0 L934.2,268.0"><title>logd pid 715381: 2 points, first 1440, last 1440</title></path>
+<circle class="d2" cx="85.2" cy="316.0" r="5"><title>logd pid 714132 heartbeat: rss 1312 kB</title></circle>
+<circle class="d2" cx="191.5" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="298.0" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="404.4" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="510.8" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="617.3" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="723.7" cy="292.0" r="5"><title>logd pid 714132 heartbeat: rss 1376 kB</title></circle>
+<circle class="d2" cx="830.2" cy="268.0" r="5"><title>logd pid 715381 heartbeat: rss 1440 kB</title></circle>
+<circle class="d2" cx="936.6" cy="268.0" r="5"><title>logd pid 715381 heartbeat: rss 1440 kB</title></circle>
+<rect class="band" x="190.3" y="394" width="106.3" height="96"><title>loaded phase, CPU 99.3% busy</title></rect>
+<rect class="band" x="402.8" y="394" width="106.3" height="96"><title>loaded phase, CPU 99.4% busy</title></rect>
+<rect class="band" x="617.2" y="394" width="104.5" height="96"><title>loaded phase, CPU 99.6% busy</title></rect>
+<rect class="band" x="828.0" y="394" width="108.0" height="96"><title>loaded phase, CPU 99.5% busy</title></rect>
+<text class="title" x="84" y="384">logicd  (y axis zoomed: not from 0)</text>
+<line class="grid" x1="84" x2="936" y1="481.8" y2="481.8"/>
+<text x="78" y="485.8" text-anchor="end">1300</text>
+<line class="grid" x1="84" x2="936" y1="447.5" y2="447.5"/>
+<text x="78" y="451.5" text-anchor="end">1350</text>
+<line class="grid" x1="84" x2="936" y1="413.2" y2="413.2"/>
+<text x="78" y="417.2" text-anchor="end">1400</text>
+<line class="axis" x1="84" x2="936" y1="490" y2="490"/>
+<text x="84.0" y="506" text-anchor="middle">0</text>
+<text x="211.5" y="506" text-anchor="middle">0.02</text>
+<text x="339.1" y="506" text-anchor="middle">0.04</text>
+<text x="466.6" y="506" text-anchor="middle">0.06</text>
+<text x="594.1" y="506" text-anchor="middle">0.08</text>
+<text x="721.7" y="506" text-anchor="middle">0.1</text>
+<text x="849.2" y="506" text-anchor="middle">0.12</text>
+<line class="kill" x1="595.9" x2="595.9" y1="394" y2="490"><title>kill -9 logicd</title></line>
+<text x="599.9" y="406">kill -9 logicd</text>
+<path class="s1" d="M84.0,446.1 L190.3,446.1 L296.6,446.1 L402.8,446.1 L509.1,446.1"><title>logicd pid 714133: 5 points, first 1352, last 1352</title></path>
+<path class="s1" d="M617.2,440.6 L721.7,437.9 L828.0,437.9 L934.2,437.9"><title>logicd pid 715055: 4 points, first 1360, last 1364</title></path>
+<circle class="d2" cx="85.2" cy="446.1" r="5"><title>logicd pid 714133 heartbeat: rss 1352 kB</title></circle>
+<circle class="d2" cx="191.5" cy="446.1" r="5"><title>logicd pid 714133 heartbeat: rss 1352 kB</title></circle>
+<circle class="d2" cx="298.0" cy="446.1" r="5"><title>logicd pid 714133 heartbeat: rss 1352 kB</title></circle>
+<circle class="d2" cx="404.4" cy="446.1" r="5"><title>logicd pid 714133 heartbeat: rss 1352 kB</title></circle>
+<circle class="d2" cx="510.8" cy="446.1" r="5"><title>logicd pid 714133 heartbeat: rss 1352 kB</title></circle>
+<circle class="d2" cx="617.3" cy="440.6" r="5"><title>logicd pid 715055 heartbeat: rss 1360 kB</title></circle>
+<circle class="d2" cx="723.7" cy="437.9" r="5"><title>logicd pid 715055 heartbeat: rss 1364 kB</title></circle>
+<circle class="d2" cx="830.2" cy="437.9" r="5"><title>logicd pid 715055 heartbeat: rss 1364 kB</title></circle>
+<circle class="d2" cx="936.6" cy="437.9" r="5"><title>logicd pid 715055 heartbeat: rss 1364 kB</title></circle>
+<rect class="band" x="190.3" y="544" width="106.3" height="96"><title>loaded phase, CPU 99.3% busy</title></rect>
+<rect class="band" x="402.8" y="544" width="106.3" height="96"><title>loaded phase, CPU 99.4% busy</title></rect>
+<rect class="band" x="617.2" y="544" width="104.5" height="96"><title>loaded phase, CPU 99.6% busy</title></rect>
+<rect class="band" x="828.0" y="544" width="108.0" height="96"><title>loaded phase, CPU 99.5% busy</title></rect>
+<text class="title" x="84" y="534">scaled  (y axis zoomed: not from 0)</text>
+<line class="grid" x1="84" x2="936" y1="624.8" y2="624.8"/>
+<text x="78" y="628.8" text-anchor="end">1500</text>
+<line class="grid" x1="84" x2="936" y1="577.1" y2="577.1"/>
+<text x="78" y="581.1" text-anchor="end">2000</text>
+<line class="axis" x1="84" x2="936" y1="640" y2="640"/>
+<text x="84.0" y="656" text-anchor="middle">0</text>
+<text x="211.5" y="656" text-anchor="middle">0.02</text>
+<text x="339.1" y="656" text-anchor="middle">0.04</text>
+<text x="466.6" y="656" text-anchor="middle">0.06</text>
+<text x="594.1" y="656" text-anchor="middle">0.08</text>
+<text x="721.7" y="656" text-anchor="middle">0.1</text>
+<text x="849.2" y="656" text-anchor="middle">0.12</text>
+<line class="kill" x1="255.8" x2="255.8" y1="544" y2="640"><title>kill -9 scaled</title></line>
+<text x="259.8" y="556">kill -9 scaled</text>
+<path class="s1" d="M84.0,552.0 L190.3,552.0"><title>scaled pid 714134: 2 points, first 2264, last 2264</title></path>
+<path class="s1" d="M296.6,552.0 L402.8,552.0 L509.1,552.0 L617.2,552.0 L721.7,552.0 L828.0,552.0 L934.2,552.0"><title>scaled pid 714472: 7 points, first 2264, last 2264</title></path>
+<circle class="d2" cx="85.2" cy="632.0" r="5"><title>scaled pid 714134 heartbeat: rss 1424 kB</title></circle>
+<circle class="d2" cx="191.5" cy="552.0" r="5"><title>scaled pid 714134 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="298.0" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="404.4" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="510.8" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="617.3" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="723.7" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="830.2" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<circle class="d2" cx="936.6" cy="552.0" r="5"><title>scaled pid 714472 heartbeat: rss 2264 kB</title></circle>
+<rect class="band" x="190.3" y="694" width="106.3" height="96"><title>loaded phase, CPU 99.3% busy</title></rect>
+<rect class="band" x="402.8" y="694" width="106.3" height="96"><title>loaded phase, CPU 99.4% busy</title></rect>
+<rect class="band" x="617.2" y="694" width="104.5" height="96"><title>loaded phase, CPU 99.6% busy</title></rect>
+<rect class="band" x="828.0" y="694" width="108.0" height="96"><title>loaded phase, CPU 99.5% busy</title></rect>
+<text class="title" x="84" y="684">pird  (y axis zoomed: not from 0)</text>
+<line class="grid" x1="84" x2="936" y1="786.2" y2="786.2"/>
+<text x="78" y="790.2" text-anchor="end">800</text>
+<line class="grid" x1="84" x2="936" y1="759.1" y2="759.1"/>
+<text x="78" y="763.1" text-anchor="end">1000</text>
+<line class="grid" x1="84" x2="936" y1="732.0" y2="732.0"/>
+<text x="78" y="736.0" text-anchor="end">1200</text>
+<line class="grid" x1="84" x2="936" y1="704.8" y2="704.8"/>
+<text x="78" y="708.8" text-anchor="end">1400</text>
+<line class="axis" x1="84" x2="936" y1="790" y2="790"/>
+<text x="84.0" y="806" text-anchor="middle">0</text>
+<text x="211.5" y="806" text-anchor="middle">0.02</text>
+<text x="339.1" y="806" text-anchor="middle">0.04</text>
+<text x="466.6" y="806" text-anchor="middle">0.06</text>
+<text x="594.1" y="806" text-anchor="middle">0.08</text>
+<text x="721.7" y="806" text-anchor="middle">0.1</text>
+<text x="849.2" y="806" text-anchor="middle">0.12</text>
+<line class="kill" x1="425.9" x2="425.9" y1="694" y2="790"><title>kill -9 pird</title></line>
+<text x="429.9" y="706">kill -9 pird</text>
+<path class="s1" d="M84.0,703.2 L190.3,703.2 L296.6,703.2 L402.8,703.2"><title>pird pid 714135: 4 points, first 1412, last 1412</title></path>
+<path class="s1" d="M509.1,702.7 L617.2,702.7 L721.7,702.7 L828.0,702.7 L934.2,702.7"><title>pird pid 714803: 5 points, first 1416, last 1416</title></path>
+<circle class="d2" cx="85.2" cy="781.3" r="5"><title>pird pid 714135 heartbeat: rss 836 kB</title></circle>
+<circle class="d2" cx="191.5" cy="703.2" r="5"><title>pird pid 714135 heartbeat: rss 1412 kB</title></circle>
+<circle class="d2" cx="298.0" cy="703.2" r="5"><title>pird pid 714135 heartbeat: rss 1412 kB</title></circle>
+<circle class="d2" cx="404.4" cy="703.2" r="5"><title>pird pid 714135 heartbeat: rss 1412 kB</title></circle>
+<circle class="d2" cx="510.8" cy="702.7" r="5"><title>pird pid 714803 heartbeat: rss 1416 kB</title></circle>
+<circle class="d2" cx="617.3" cy="702.7" r="5"><title>pird pid 714803 heartbeat: rss 1416 kB</title></circle>
+<circle class="d2" cx="723.7" cy="702.7" r="5"><title>pird pid 714803 heartbeat: rss 1416 kB</title></circle>
+<circle class="d2" cx="830.2" cy="702.7" r="5"><title>pird pid 714803 heartbeat: rss 1416 kB</title></circle>
+<circle class="d2" cx="936.6" cy="702.7" r="5"><title>pird pid 714803 heartbeat: rss 1416 kB</title></circle>
+</svg>

@@ -1,0 +1,53 @@
+2026-12-07T15:21:24.673737-07:00 raspberrypi bouquetd[714131]: INFO supervisor: startup: ready 0.0 s after start, wall 2026-12-07 15:21:24 -0700; logd pid 714132 up, logicd pid 714133 up, scaled pid 714134 starting, pird pid 714135 starting
+2026-12-07T15:21:24.673737-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 0 s, rss 2196 kB
+2026-12-07T15:21:24.673958-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 0 s, last beat 0.0 s ago, rss 1312 kB, restarts 0
+2026-12-07T15:21:24.673958-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 714133 up for 0 s, last beat 0.0 s ago, rss 1352 kB, restarts 0
+2026-12-07T15:21:24.673958-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714134 starting for 0 s, last beat 0.0 s ago, rss 1424 kB, restarts 0
+2026-12-07T15:21:24.674233-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714135 starting for 0 s, last beat 0.0 s ago, rss 836 kB, restarts 0
+2026-12-07T15:22:24.701384-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 60 s, rss 2196 kB
+2026-12-07T15:22:24.701384-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 60 s, last beat 0.9 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:22:24.701384-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 714133 up for 60 s, last beat 1.0 s ago, rss 1352 kB, restarts 0
+2026-12-07T15:22:24.701384-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714134 up for 60 s, last beat 0.0 s ago, rss 2264 kB, restarts 0
+2026-12-07T15:22:24.701384-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714135 up for 60 s, last beat 1.0 s ago, rss 1412 kB, restarts 0
+2026-12-07T15:22:24.730993-07:00 raspberrypi bouquetd[714133]: logicd: heartbeat: up 60 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 1, weight removed 1 (-205 g), weight added 1 (+205 g), PAID 1, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-07T15:23:24.795934-07:00 raspberrypi bouquetd[714133]: logicd: heartbeat: up 120 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 1, weight removed 1 (-205 g), weight added 1 (+205 g), PAID 1, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 1, sensor OK 3; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-07T15:23:24.797831-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 120 s, rss 2196 kB
+2026-12-07T15:23:24.797831-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 120 s, last beat 0.9 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:23:24.797831-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 714133 up for 120 s, last beat 0.0 s ago, rss 1352 kB, restarts 0
+2026-12-07T15:23:24.797831-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 23 s, last beat 0.4 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:23:24.797831-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714135 up for 120 s, last beat 1.0 s ago, rss 1412 kB, restarts 0
+2026-12-07T15:24:24.865678-07:00 raspberrypi bouquetd[714133]: logicd: heartbeat: up 180 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 1, weight removed 1 (-205 g), weight added 1 (+205 g), PAID 1, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 1, sensor OK 3; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-07T15:24:24.867069-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 180 s, rss 2196 kB
+2026-12-07T15:24:24.867069-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 180 s, last beat 0.9 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:24:24.867069-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 714133 up for 180 s, last beat 0.0 s ago, rss 1352 kB, restarts 0
+2026-12-07T15:24:24.867069-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 83 s, last beat 0.5 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:24:24.867069-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714135 up for 180 s, last beat 1.0 s ago, rss 1412 kB, restarts 0
+2026-12-07T15:25:24.921960-07:00 raspberrypi bouquetd[714133]: logicd: heartbeat: up 240 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 1, weight removed 1 (-205 g), weight added 1 (+205 g), PAID 1, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 2, sensor OK 4; events dropped 1, sensor msgs lost 0, bad 0
+2026-12-07T15:25:24.923784-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 240 s, rss 2196 kB
+2026-12-07T15:25:24.923784-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 240 s, last beat 0.9 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:25:24.923784-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 714133 up for 240 s, last beat 0.0 s ago, rss 1352 kB, restarts 0
+2026-12-07T15:25:24.923784-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 143 s, last beat 0.5 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:25:24.923784-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714803 up for 47 s, last beat 0.5 s ago, rss 1416 kB, restarts 1
+2026-12-07T15:26:25.089870-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 300 s, rss 2196 kB
+2026-12-07T15:26:25.091390-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 300 s, last beat 0.0 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:26:25.091390-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 715055 up for 11 s, last beat 0.9 s ago, rss 1360 kB, restarts 1
+2026-12-07T15:26:25.091390-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 203 s, last beat 0.7 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:26:25.091390-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714803 up for 107 s, last beat 0.7 s ago, rss 1416 kB, restarts 1
+2026-12-07T15:27:13.277006-07:00 raspberrypi bouquetd[715055]: logicd: heartbeat: up 60 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 1 (-205 g), weight added 0 (+0 g), PAID 0, UNPAID 0, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-07T15:27:25.153089-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 360 s, rss 2196 kB
+2026-12-07T15:27:25.154577-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 714132 up for 360 s, last beat 0.0 s ago, rss 1376 kB, restarts 0
+2026-12-07T15:27:25.154577-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 715055 up for 71 s, last beat 0.9 s ago, rss 1364 kB, restarts 1
+2026-12-07T15:27:25.154577-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 263 s, last beat 0.7 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:27:25.154577-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714803 up for 167 s, last beat 0.6 s ago, rss 1416 kB, restarts 1
+2026-12-07T15:28:13.338706-07:00 raspberrypi bouquetd[715055]: logicd: heartbeat: up 120 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 0, weight removed 1 (-205 g), weight added 1 (+205 g), PAID 0, UNPAID 1, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-07T15:28:25.273790-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 420 s, rss 2196 kB
+2026-12-07T15:28:25.275337-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 715381 up for 36 s, last beat 0.0 s ago, rss 1440 kB, restarts 1
+2026-12-07T15:28:25.275337-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 715055 up for 132 s, last beat 0.9 s ago, rss 1364 kB, restarts 1
+2026-12-07T15:28:25.275337-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 323 s, last beat 0.8 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:28:25.275337-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714803 up for 227 s, last beat 0.7 s ago, rss 1416 kB, restarts 1
+2026-12-07T15:29:13.405366-07:00 raspberrypi bouquetd[715055]: logicd: heartbeat: up 180 s; logd connected, 0 unacked; pird OK, scaled OK; deposits 1, weight removed 2 (-410 g), weight added 1 (+205 g), PAID 1, UNPAID 1, UNKNOWN 0, DONATION 0, sensor faults 0, sensor OK 2; events dropped 0, sensor msgs lost 0, bad 0
+2026-12-07T15:29:25.336995-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: bouquetd pid 714131 up for 480 s, rss 2196 kB
+2026-12-07T15:29:25.339019-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logd pid 715381 up for 96 s, last beat 0.0 s ago, rss 1440 kB, restarts 1
+2026-12-07T15:29:25.339555-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: logicd pid 715055 up for 192 s, last beat 0.9 s ago, rss 1364 kB, restarts 1
+2026-12-07T15:29:25.340259-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: scaled pid 714472 up for 384 s, last beat 0.9 s ago, rss 2264 kB, restarts 1
+2026-12-07T15:29:25.340259-07:00 raspberrypi bouquetd[714131]: INFO supervisor: heartbeat: pird pid 714803 up for 288 s, last beat 0.7 s ago, rss 1416 kB, restarts 1

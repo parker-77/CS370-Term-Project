@@ -1,0 +1,26 @@
+1796682087.464952000	2026-12-07T15:21:27.464952-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_OK seq 2 event->written 200.536 ms
+1796682105.033412000	2026-12-07T15:21:45.033412-07:00 raspberrypi bouquetd[714133]: logicd: latency: detect WEIGHT_DELTA scaled seq 2 event->logicd 0.139 ms
+1796682105.232941000	2026-12-07T15:21:45.232941-07:00 raspberrypi bouquetd[714132]: logd: latency: store WEIGHT_DELTA seq 3 event->written 200.612 ms
+1796682105.651497000	2026-12-07T15:21:45.651497-07:00 raspberrypi bouquetd[714133]: logicd: latency: detect DEPOSIT pird seq 2 event->logicd 50.365 ms
+1796682105.737525000	2026-12-07T15:21:45.737525-07:00 raspberrypi bouquetd[714132]: logd: latency: store DEPOSIT seq 4 event->written 137.834 ms
+1796682105.737525000	2026-12-07T15:21:45.737525-07:00 raspberrypi bouquetd[714132]: logd: latency: durable PAID seq 5 recv->synced 87.330 ms
+1796682125.450771000	2026-12-07T15:22:05.450771-07:00 raspberrypi bouquetd[714133]: logicd: latency: detect WEIGHT_DELTA scaled seq 3 event->logicd 0.117 ms
+1796682125.650218000	2026-12-07T15:22:05.650218-07:00 raspberrypi bouquetd[714132]: logd: latency: store WEIGHT_DELTA seq 6 event->written 200.568 ms
+1796682181.433655000	2026-12-07T15:23:01.433655-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_FAULT seq 7 event->written 200.504 ms
+1796682183.592607000	2026-12-07T15:23:03.592607-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_OK seq 8 event->written 200.952 ms
+1796682277.408543000	2026-12-07T15:24:37.408543-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_FAULT seq 9 event->written 200.827 ms
+1796682277.408543000	2026-12-07T15:24:37.408543-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_OK seq 10 event->written 86.366 ms
+1796682374.606104000	2026-12-07T15:26:14.606104-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_OK seq 11 event->written 199.774 ms
+1796682374.606104000	2026-12-07T15:26:14.606104-07:00 raspberrypi bouquetd[714132]: logd: latency: store SENSOR_OK seq 12 event->written 178.484 ms
+1796682394.883180000	2026-12-07T15:26:34.883180-07:00 raspberrypi bouquetd[715055]: logicd: latency: detect WEIGHT_DELTA scaled seq 3 event->logicd 0.186 ms
+1796682395.080908000	2026-12-07T15:26:35.080908-07:00 raspberrypi bouquetd[714132]: logd: latency: store WEIGHT_DELTA seq 13 event->written 200.718 ms
+1796682484.961389000	2026-12-07T15:28:04.961389-07:00 raspberrypi bouquetd[715381]: logd: latency: durable UNPAID seq 14 recv->synced 80.032 ms
+1796682490.232603000	2026-12-07T15:28:10.232603-07:00 raspberrypi bouquetd[715055]: logicd: latency: detect WEIGHT_DELTA scaled seq 4 event->logicd 0.187 ms
+1796682490.431768000	2026-12-07T15:28:10.431768-07:00 raspberrypi bouquetd[715381]: logd: latency: store WEIGHT_DELTA seq 15 event->written 200.839 ms
+1796682506.014459000	2026-12-07T15:28:26.014459-07:00 raspberrypi bouquetd[715055]: logicd: latency: detect WEIGHT_DELTA scaled seq 5 event->logicd 0.904 ms
+1796682506.120499000	2026-12-07T15:28:26.120499-07:00 raspberrypi bouquetd[715055]: logicd: latency: detect DEPOSIT pird seq 3 event->logicd 52.279 ms
+1796682506.207177000	2026-12-07T15:28:26.207177-07:00 raspberrypi bouquetd[715381]: logd: latency: store WEIGHT_DELTA seq 16 event->written 194.369 ms
+1796682506.208825000	2026-12-07T15:28:26.208825-07:00 raspberrypi bouquetd[715381]: logd: latency: store DEPOSIT seq 17 event->written 140.946 ms
+1796682506.208825000	2026-12-07T15:28:26.208825-07:00 raspberrypi bouquetd[715381]: logd: latency: durable PAID seq 18 recv->synced 88.403 ms
+1796682566.006173000	2026-12-07T15:29:26.006173-07:00 raspberrypi bouquetd[715381]: logd: latency: store SENSOR_FAULT seq 19 event->written 111.108 ms
+1796682566.006173000	2026-12-07T15:29:26.006173-07:00 raspberrypi bouquetd[715381]: logd: latency: store SENSOR_FAULT seq 20 event->written 109.818 ms

@@ -1,0 +1,17 @@
+TIME                AGE      BOOT  SEQ    TYPE          DETAIL
+2026-12-03 23:04:28 1d23h    16    0      GAP           1 log events lost (sequence gap)  !
+2026-12-03 23:04:28 1d23h    16    2      SENSOR_OK     scale OK
+2026-12-04 15:04:25 1d08h    16    3      SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-04 15:04:27 1d08h    16    4      SENSOR_OK     scale OK
+2026-12-04 15:23:08 1d07h    16    5      WEIGHT_DELTA  weight added 109 g
+2026-12-05 07:04:26 16h00m   16    6      SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-05 07:04:26 16h00m   16    7      SENSOR_OK     pir OK
+2026-12-05 08:58:50 14h05m   16    8      WEIGHT_DELTA  weight removed 108 g
+2026-12-05 08:58:50 14h05m   16    9      DEPOSIT       deposit
+2026-12-05 08:58:50 14h05m   16    10     PAID          PAID: 108 g taken, matched to a deposit
+2026-12-05 11:36:21 11h28m   16    11     WEIGHT_DELTA  weight added 98 g
+2026-12-05 13:07:03 9h57m    16    12     WEIGHT_DELTA  weight removed 106 g
+2026-12-05 13:08:33 9h55m    16    13     UNPAID        UNPAID: 106 g taken, no deposit in the window  !
+2026-12-05 23:04:25 2s       16    14     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-05 23:04:25 2s       16    15     SENSOR_FAULT  a sensor disconnected from logicd (logicd does not record which)  !
+2026-12-05 23:04:25 2s       16    0      SHUTDOWN      logd shut down cleanly
