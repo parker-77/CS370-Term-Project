@@ -190,14 +190,14 @@ These are the faults graders inject, so try them before the demo.
 | Test | What to do | What you should see |
 |---|---|---|
 | Reboot | `sudo reboot`, wait a minute, then `bouquetctl status` | Everything back up on its own. |
-| Unplug the scale | Pull the HX711's DT wire, wait 10 s, then plug it back in | `bouquetctl status` shows the scale as FAULT while unplugged and OK afterwards. `bouquetctl events --alerts` lists the fault and the recovery. No UNPAID is recorded while the scale is out. |
-| Kill a sensor process | `sudo kill -9 $(pidof scaled)` | The supervisor restarts it within a few seconds. `bouquetctl health` shows the restart count go up. |
+| Unplug the scale | Pull the HX711's DT wire, wait 10 s, then plug it back in | `bouquetctl status` shows the scale as FAULT while unplugged and OK afterwards. `bouquetctl events --alerts` lists the fault, and `bouquetctl events` shows the SENSOR_OK that follows it. No UNPAID is recorded while the scale is out. |
+| Kill a sensor process | `sudo kill -9 $(pidof scaled)` | The supervisor restarts it within a few seconds. `bouquetctl health` shows `scaled` with a new pid and a short uptime. The per-process restart count is in `bouquetd`'s hourly heartbeat line in the journal (`journalctl -u bouquetd`). |
 
-For a one-hour rehearsal of the 48-hour soak test, stop the service and run the soak check. It kills each sensor daemon partway through and writes a pass/fail summary to `build/soak/`:
+For a one-hour rehearsal of the 48-hour soak test, stop the service and run the soak check as root (the data folder belongs to root). It kills `scaled` and then `pird` partway through and writes a pass/fail summary to `build/soak/`:
 
 ```
 sudo bouquetctl stop
-make soakcheck
+sudo make soakcheck
 sudo bouquetctl start
 ```
 
@@ -208,7 +208,24 @@ sudo make install install-ui
 make soak48
 ```
 
-It runs in the background under systemd, so you can log out. It kills `scaled` at 16 hours and `pird` at 32 hours. To follow it, run `journalctl -u bouquet-soak48 -f`. When it finishes, the evidence is in `soak48/`: the raw log with checksums, readable copies, the journal and `summary.txt` with PASS or FAIL for each check. For a 15-minute dry run, use `make soak48 SOAK48_SECS=900 SOAK48_OUT=build/soak48-dry`.
+It runs in the background under systemd, so you can log out. To follow it, run `journalctl -u bouquet-soak48 -f`. Along the way it:
+
+- kills `scaled`, `pird`, `logicd` and `logd` with `kill -9` at 1/5, 2/5, 3/5 and 4/5 of the run (9.6, 19.2, 28.8 and 38.4 hours). The exact times are printed in the soak's journal at the start and saved in `meta.txt`.
+- alternates one-hour CPU phases, idle then loaded (one busy loop per core), and records event latency in each.
+- samples every process's RSS, CPU and open files every 60 s, and checks the hourly heartbeats.
+
+**You have to stage trials at the box during the run.** The soak expects the decisions `PAID UNPAID PAID` (set with `SOAK48_TRIALS`), in that order. A PAID trial is: take a bouquet and pay. An UNPAID trial is: take one, don't pay, and wait 90 s for the window to close. Stay 3 minutes clear of each kill. To cover both CPU phases, run the sequence twice, once in an idle hour and once in a loaded hour, with `make soak48 SOAK48_TRIALS="PAID UNPAID PAID PAID UNPAID PAID"`. Without trials in both phases, the accuracy and latency checks fail.
+
+When it finishes, the evidence is in `soak48/`: the raw log with checksums, readable copies, the journal, the latency, footprint and trial tables, plots, `faults-report.md` (one section per kill) and `summary.txt` with PASS or FAIL for each check.
+
+For a short dry run, build with a 1-minute heartbeat so the heartbeat checks have lines to find, and stage the trials by hand:
+
+```
+make clean && make HEARTBEAT_LOG_MS=60000 && sudo make install install-ui
+make soak48 SOAK48_SECS=900 SOAK48_LOAD_SECS=60 SOAK48_OUT=build/soak48-dry HEARTBEAT_LOG_MS=60000
+```
+
+Rebuild without `HEARTBEAT_LOG_MS` and reinstall before the real run.
 
 ## Troubleshooting
 
@@ -220,12 +237,6 @@ It runs in the background under systemd, so you can log out. It kills `scaled` a
 | Pi 5: the sensors can't open `/dev/gpiochip0` | Run `gpiodetect`. If the 40-pin header is `gpiochip4`, change `PINS_GPIOCHIP` in `config/pins.h`, then `make` and `sudo make install` again. |
 | The status page doesn't load from another computer | Both machines must be on the same local network. The page refuses anything outside private address ranges. |
 | `bouquetctl` says it can't read the event log | Use `sudo`, or add yourself to the `bouquet` group (step 9). |
-
-## Evaluation
-
-<!-- Parker: how to reproduce the measurements in EVALUATION.md goes here. -->
-
-The full results are in [EVALUATION.md](EVALUATION.md).
 
 ## Developing without a Pi
 
@@ -243,8 +254,5 @@ The daemons build and run on any Linux machine or in WSL. `make run` starts the 
 | `ui/` | `bouquetctl` and the LAN status page |
 | `config/` | Pins and tunable settings |
 | `deploy/` | systemd unit files |
-| `tests/`, `tools/` | Unit tests, the soak check and the 48-hour soak |
-
-## [Blank section]
-
-<!-- Left blank on purpose. -->
+| `tests/` | Unit tests and the soak and bench fixtures |
+| `tools/` | The soak check, the 48-hour soak, the polling bench (`pollbench.sh`, `pirbench.c`) and the plotter (`plot_soak.py`) |

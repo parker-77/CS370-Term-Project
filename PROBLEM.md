@@ -18,7 +18,7 @@ A load cell with an HX711 amplifier sits under the shelf and reports how much we
 
 ## The Mechanisms
 
-**Interrupt-driven I/O (B):** the stand is idle almost all the time, so the sensor processes sleep until the kernel reports an edge on their GPIO line instead of polling. We will measure this against a polling build. **Multi-process architecture with a supervisor (E):** each sensor runs in its own process under a supervisor, so an unplugged sensor or a crashed process degrades the stand instead of stopping it, and the supervisor restarts it. As the design developed, we also added a crash-safe append-only event log (D) and real-time scheduling for the scale's timing-critical reads (C). [DESIGN.md](DESIGN.md) covers all four.
+**Interrupt-driven I/O (B):** the stand is idle almost all the time, so the sensor processes sleep until the kernel reports an edge on their GPIO line instead of polling. `make pollbench` measures this against a polling build of the deposit sensor (evaluation #4 in DESIGN.md). **Multi-process architecture with a supervisor (E):** each sensor runs in its own process under a supervisor, so an unplugged sensor or a crashed process degrades the stand instead of stopping it, and the supervisor restarts it. As the design developed, we also added a crash-safe append-only event log (D) and real-time scheduling for the scale's timing-critical reads (C). [DESIGN.md](DESIGN.md) covers all four.
 
 ## The Risk
 
