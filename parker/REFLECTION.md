@@ -1,0 +1,7 @@
+# REFLECTION
+
+This project highlighted the pros/cons of working with Claude. The main advantages where how quickly it could resolve bugs and troubleshoot issues about topics I knew little about. Many of the challenges faced during this project marked the first time I'd ever encounted such an issue, such as problems arising from 39-bit addressing, systemd ownership, GPIO hardware, and many others. Working with Claude allowed me to focus more on the primary objectives of the project and understanding the big picture without getting caught in the weeds of Makefile syntax or systemctl documentation.
+
+The problem with using Claude was that it was hard to follow. Even with CLAUDE.md requesting small diffs, it would generate hundreds of lines of code at once, some of which was difficult to understand. When I write my own code, I understand every line of it. With Claude, I could understand the big picture, like what a method did, how objects/modules related to each other, etc., but I cannot claim to understand every line. This is especially true for concepts I was unfamiliar with, such as binary logs or IPC. I relied more heavily on test results to validate functionality than I normally do.
+
+I am pleased to say that I am far more confident using Claude now than I was at the beginning of the semester, but I also recognize that there is plenty of room for improvement. I still struggle to maintain good coding practices when using Claude, like forgetting to make incremental commits or writing tests up front, but I have seen improvement.
